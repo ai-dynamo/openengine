@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Third-Party Attributions
 
-This file lists third-party material that ships in the `openengine` crate, along with the upstream copyright and license terms required for redistribution. The same notice is in [`NOTICE`](NOTICE) and in the crate's own [`NOTICE`](packages/rust/openengine/NOTICE), which is packaged with every published version.
+This file lists third-party material in this repository, starting with what ships in the `openengine` crate, along with the upstream copyright and license terms required for redistribution. The same notice is in [`NOTICE`](NOTICE) and in the crate's own [`NOTICE`](packages/rust/openengine/NOTICE), which is packaged with every published version.
 
 Third-party crates used as Cargo `[dependencies]` are not vendored into this repository. Their license metadata is published with each crate on crates.io, and `cargo about`, `cargo deny`, or `cargo license` can list the full dependency-tree license set locally. Only material physically present in this tree appears below.
 
@@ -19,6 +19,8 @@ Third-party crates used as Cargo `[dependencies]` are not vendored into this rep
 - **File:** `google/protobuf/struct.proto`
 - **Source:** the include directory of the `protoc-bin-vendored` 3.2.0 crate (protoc 31.1), used by `tools/rust-codegen`
 - **License:** BSD-3-Clause
+
+Update this section and both `NOTICE` copies when the `protoc-bin-vendored` pin or the set of imported well-known types changes.
 
 ### Use in This Repository
 

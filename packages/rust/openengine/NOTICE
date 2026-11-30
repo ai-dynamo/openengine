@@ -17,8 +17,8 @@ Protocol Buffers well-known types (google/protobuf/struct.proto)
 The generated file descriptor set in the `openengine` crate
 (src/generated/openengine_descriptor.bin) embeds the descriptor of
 google/protobuf/struct.proto, including its documentation comments, as
-supplied with protoc 31.1 by the protoc-bin-vendored 3.2.0 crate. That file
-is part of Protocol Buffers and is distributed under the following license:
+supplied with protoc at code-generation time. That file is part of Protocol
+Buffers and is distributed under the following license:
 
   Copyright 2008 Google Inc.  All rights reserved.
 

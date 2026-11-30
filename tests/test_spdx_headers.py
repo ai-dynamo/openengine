@@ -200,6 +200,25 @@ class SpdxHeaderTests(unittest.TestCase):
             subprocess.run(["git", "add", "tracked.py"], cwd=root, check=True)
             self.assertEqual(CHECKER.tracked_files(root), [Path("tracked.py")])
 
+    def test_descriptor_sidecar_carries_google_attribution(self) -> None:
+        """The descriptor sidecar must declare the embedded BSD-3-Clause material."""
+        nvidia = HASH_HEADER.splitlines()[0].removeprefix("# ")
+        sidecar = CHECKER.DESCRIPTOR_SIDECAR
+        target = Path(str(sidecar).removesuffix(".license"))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / target.parent).mkdir(parents=True)
+            (root / target).write_bytes(b"\x00")
+            cases = {
+                "SPDX-License-Identifier: Apache-2.0\n" + CHECKER.GOOGLE_COPYRIGHT: False,
+                "SPDX-License-Identifier: Apache-2.0 AND BSD-3-Clause": False,
+                "SPDX-License-Identifier: Apache-2.0 AND BSD-3-Clause\n"
+                + CHECKER.GOOGLE_COPYRIGHT: True,
+            }
+            for body, valid in cases.items():
+                (root / sidecar).write_text(f"{nvidia}\n{body}\n", encoding="utf-8")
+                self.assertEqual(CHECKER.validate_file(root, target) == [], valid, body)
+
     def test_contributor_covenant_retains_its_license(self) -> None:
         """The third-party conduct policy cannot be relabeled as NVIDIA Apache."""
         with tempfile.TemporaryDirectory() as directory:

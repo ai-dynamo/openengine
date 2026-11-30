@@ -29,7 +29,7 @@ The canonical `LICENSE` and `LICENSES/CC-BY-4.0.txt` are standard license texts 
 
 ## Third-party attribution
 
-`CODE_OF_CONDUCT.md` retains its Contributor Covenant attribution and uses `SPDX-FileCopyrightText: Contributor Covenant contributors` and `SPDX-License-Identifier: CC-BY-4.0`. Its source identifies Contributor Covenant version 2.1. The [upstream license before the version 3 site redesign](https://raw.githubusercontent.com/ContributorCovenant/contributor_covenant/91532d80ea5f39b6685aff4892bc6854bf2f6d6f/LICENSE.md) is CC-BY-4.0; the license text is included under `LICENSES/`. This document is not relabeled as NVIDIA-authored Apache-2.0 source. New third-party files need their applicable attribution and an explicit checker rule.
+`CODE_OF_CONDUCT.md` retains its Contributor Covenant attribution and uses `SPDX-FileCopyrightText: Contributor Covenant contributors` and `SPDX-License-Identifier: CC-BY-4.0`. Its source identifies Contributor Covenant version 2.1. The [upstream license before the version 3 site redesign](https://raw.githubusercontent.com/ContributorCovenant/contributor_covenant/91532d80ea5f39b6685aff4892bc6854bf2f6d6f/LICENSE.md) is CC-BY-4.0; the license text is included under `LICENSES/`. This document is not relabeled as NVIDIA-authored Apache-2.0 source. The descriptor sidecar declares `Apache-2.0 AND BSD-3-Clause` and carries Google's copyright, because the descriptor set embeds `google/protobuf/struct.proto`; see `ATTRIBUTIONS-Rust.md`. The crate's `NOTICE` must match the root `NOTICE`, which `scripts/check-generated.sh` enforces. New third-party files need their applicable attribution and an explicit checker rule.
 
 ## Run the check
 
