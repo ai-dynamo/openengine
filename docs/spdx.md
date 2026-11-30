@@ -18,7 +18,7 @@ Rust and Protobuf use `//` comments; shell, Python, TOML, YAML, Git configuratio
 
 Generated Rust carries the same header as handwritten Rust. The Rust generator must reproduce it, and `scripts/check-generated.sh` checks for drift when the Rust package is present.
 
-The exact paths below use adjacent, tracked `.license` files containing the two SPDX lines without comment markers. A missing, malformed, untracked, or orphaned sidecar fails validation. These paths are checked when present; no extension-wide exemption applies.
+The exact paths below use adjacent, tracked `.license` files containing the two SPDX lines without comment markers (the descriptor sidecar adds a third; see below). A missing, malformed, untracked, or orphaned sidecar fails validation. These paths are checked when present; no extension-wide exemption applies.
 
 - `Cargo.lock`: Cargo-managed dependency lockfile.
 - `docs/assets/logo.png`: binary project logo.
