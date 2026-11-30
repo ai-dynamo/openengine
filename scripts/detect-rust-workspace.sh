@@ -2,6 +2,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+# TODO: After PR #9 merges, remove this helper, its workflow steps, and the
+# steps.rust.outputs.present conditions so missing Rust inputs fail the scans.
+
 set -euo pipefail
 
 if [[ -f Cargo.toml ]]; then

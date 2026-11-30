@@ -21,6 +21,8 @@ cargo deny --locked --all-features check licenses bans sources
 
 The job uses Rust 1.98.1 and cargo-deny 0.19.4. Before the Rust bindings workspace lands, it reports success with a summary explaining that no Rust workspace is present. A nested Cargo manifest or lockfile without the root workspace manifest fails. Once the root `Cargo.toml` exists, the dependency checks run on every invocation.
 
+After PR #9 merges, remove `scripts/detect-rust-workspace.sh`, the `Detect Rust workspace` steps, and the `steps.rust.outputs.present` conditions from both dependency jobs. Run tool installation and scanning unconditionally so a missing workspace or lockfile fails the checks instead of reporting that no Rust workspace is present.
+
 ## High and Critical vulnerability report
 
 `Rust CVE audit` uses cargo-audit 0.23.0 with `severity_threshold = "high"` in `.cargo/audit.toml`. It scans `Cargo.lock` using the RustSec advisory database. High and Critical findings fail the job visibly, but this job is not a required merge check. It does not modify manifests or the lockfile, and it uses the same no-workspace detection as cargo-deny.
@@ -33,7 +35,7 @@ The required cargo-deny job checks licenses, bans, and sources only. Vulnerabili
 
 ## Policy ownership
 
-`/deny.toml` is owned exclusively by `@ai-dynamo/dynamo-function-compliance` in CODEOWNERS. With required code-owner reviews enabled on `main`, future changes to the dependency policy or license exceptions require approval from that team. GitHub evaluates ownership from the PR base branch, so this new ownership rule takes effect after this PR merges.
+`/deny.toml` and `/.github/workflows/compliance.yml` are owned exclusively by `@ai-dynamo/dynamo-function-compliance` in CODEOWNERS. With required code-owner reviews enabled on `main`, future changes to the dependency policy, license exceptions, or workflow enforcement require approval from that team. GitHub evaluates ownership from the PR base branch, so these new ownership rules take effect after this PR merges.
 
 ## SPDX attribution
 
