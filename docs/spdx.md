@@ -12,7 +12,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 ```
 
-Rust and Protobuf use `//` comments; shell, Python, TOML, YAML, and Git configuration use `#` comments. Markdown accepts the existing multiline HTML comment or two standalone HTML comments. Copyright year ranges are accepted. New file types fail validation until their comment syntax or asset policy is reviewed.
+Rust and Protobuf use `//` comments; shell, Python, TOML, YAML, Git configuration, and `NOTICE` files use `#` comments. Markdown accepts the existing multiline HTML comment or two standalone HTML comments. Copyright year ranges are accepted. New file types fail validation until their comment syntax or asset policy is reviewed.
 
 ## Generated files and assets
 

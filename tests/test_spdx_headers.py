@@ -50,6 +50,17 @@ class SpdxHeaderTests(unittest.TestCase):
             (root / "example.py").write_text(HASH_HEADER, encoding="utf-8")
             self.assertEqual(CHECKER.validate_file(root, Path("example.py")), [])
 
+    def test_notice_uses_hash_header(self) -> None:
+        """NOTICE files at any depth take the hash-comment header."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "crate").mkdir()
+            for path in (Path("NOTICE"), Path("crate/NOTICE")):
+                (root / path).write_text(HASH_HEADER + "\nOpenEngine\n", encoding="utf-8")
+                self.assertEqual(CHECKER.validate_file(root, path), [])
+            (root / "NOTICE").write_text("OpenEngine\n", encoding="utf-8")
+            self.assertNotEqual(CHECKER.validate_file(root, Path("NOTICE")), [])
+
     def test_markdown_year_range_is_accepted(self) -> None:
         """A Markdown header accepts an inclusive copyright year range."""
         with tempfile.TemporaryDirectory() as directory:

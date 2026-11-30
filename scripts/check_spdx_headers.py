@@ -31,6 +31,7 @@ HASH_FILENAMES = {
     ".editorconfig",
     "CODEOWNERS",
     "Dockerfile",
+    "NOTICE",
 }
 YEAR_PATTERN = r"\d{4}(?:-\d{4})?"
 COPYRIGHT_TEXT = (
