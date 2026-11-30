@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # OpenEngine Rust bindings
 
-Version 0.1.0 of the `openengine` crate is experimental.
+The `openengine` crate is experimental.
 
 Generated Prost messages and Tonic client/server bindings for the
 [`openengine.v1`](https://github.com/ai-dynamo/openengine/tree/v0.1.0/proto/openengine/v1)
