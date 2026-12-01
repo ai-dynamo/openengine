@@ -6,7 +6,7 @@
 # The maintainers below own files by default. Compliance policy and workflow
 # enforcement have dedicated ownership in the more specific rules below.
 
-* @connorcarpenter15 @alec-flowers @saturley-hall @nv-anants @nvda-mesharma @dagil-nvidia
+* @connorcarpenter15 @alec-flowers @saturley-hall @nv-anants @nvda-mesharma @dagil-nvidia @tanmayv25
 
 # Dependency policy, license exceptions, and enforcement require the compliance team.
 /deny.toml @ai-dynamo/dynamo-function-compliance
