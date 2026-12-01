@@ -40,6 +40,7 @@ jobs:
               - 'scripts/generate-rust.sh'
               - 'Cargo.toml'
               - 'Cargo.lock'
+              - 'NOTICE'
               - '.gitattributes'
               - '.github/workflows/rust.yml'
               - '.github/workflows/rust-release.yml'
@@ -119,7 +120,11 @@ jobs:
         run: cargo package --locked --package openengine
 
       - name: List packaged files
-        run: cargo package --locked --package openengine --list
+        run: |
+          files=$(cargo package --locked --package openengine --list)
+          printf '%s\n' "${files}"
+          grep -qx LICENSE <<<"${files}"
+          grep -qx NOTICE <<<"${files}"
 
   rust-ci:
     name: Rust CI

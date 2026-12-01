@@ -17,3 +17,8 @@ if [[ -n $(git -C "${repository}" status --porcelain --untracked-files=all -- \
   echo "Generated bindings are out of date. Run the generation scripts and commit the result." >&2
   exit 1
 fi
+
+if ! cmp -s "${repository}/NOTICE" "${repository}/packages/rust/openengine/NOTICE"; then
+  echo "packages/rust/openengine/NOTICE must match the root NOTICE." >&2
+  exit 1
+fi
