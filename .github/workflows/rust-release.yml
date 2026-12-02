@@ -4,9 +4,7 @@
 name: OpenEngine release
 
 on:
-  push:
-    tags:
-      - "openengine-v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,7 +19,7 @@ concurrency:
 jobs:
   validate:
     name: Validate release and publish schema
-    if: github.repository == 'ai-dynamo/openengine'
+    if: github.repository == 'ai-dynamo/openengine' && github.ref_type == 'tag' && startsWith(github.ref_name, 'openengine-v')
     runs-on: ubuntu-latest
     outputs:
       bsr_commit: ${{ steps.schema.outputs.bsr_commit }}
@@ -47,6 +45,11 @@ jobs:
 
       - name: Check release version
         run: ./scripts/check-release-version.sh "${GITHUB_REF_NAME}"
+
+      - name: Verify the release workflow signed this tag for this commit
+        run: |
+          ./scripts/install-gitsign.sh
+          ./scripts/verify-release-tag.sh "$GITHUB_REF_NAME"
 
       - name: Check bindings against the tagged schema
         run: ./scripts/check-generated.sh --refresh

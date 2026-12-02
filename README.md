@@ -138,7 +138,7 @@ Run the Buf checks locally before opening a protocol change.
 
 ## Release identifiers
 
-Starting with 0.2.1, each release uses one signed Git tag, `openengine-vX.Y.Z`, for the Buf schema and Rust crate. Both artifacts come from the tagged commit. Earlier schema-only releases used `vX.Y.Z`. The table shows a published schema pin you can use today.
+Starting with 0.2.1, merging a reviewed version bump creates one signed Git tag, `openengine-vX.Y.Z`, for the Buf schema and Rust crate. Both artifacts come from the tagged commit. Earlier schema-only releases used `vX.Y.Z`. The table shows a published schema pin you can use today.
 
 | Artifact | Release identifier |
 | --- | --- |

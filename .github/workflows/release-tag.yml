@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+name: Tag a merged OpenEngine release
+
+on:
+  push:
+    branches: [main]
+    paths: [Cargo.toml]
+
+permissions: {}
+
+jobs:
+  tag:
+    if: github.repository == 'ai-dynamo/openengine'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+      id-token: write
+      actions: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.2
+        with:
+          fetch-depth: 0
+
+      - name: Detect a merged version bump
+        id: bump
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(./scripts/check-release-version.sh)
+          previous=$(git show HEAD^:Cargo.toml | python3 -c 'import sys, tomllib; print(tomllib.load(sys.stdin.buffer)["workspace"]["package"]["version"])')
+          if dpkg --compare-versions "${tag#openengine-v}" gt "$previous"; then
+            gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
+              jq -e --arg sha "$GITHUB_SHA" 'any(.[]; .merged_at != null and .base.ref == "main" and .merge_commit_sha == $sha)' >/dev/null
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sign the tag and start publication
+        if: steps.bump.outputs.tag != ''
+        env:
+          TAG: ${{ steps.bump.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GITSIGN_TOKEN_PROVIDER: github-actions
+        run: |
+          ./scripts/install-gitsign.sh
+          if ! git show-ref --verify --quiet "refs/tags/$TAG"; then
+            git -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                -c gpg.format=x509 -c gpg.x509.program="$RUNNER_TEMP/gitsign" \
+                tag --sign "$TAG" "$GITHUB_SHA" -m "$TAG"
+          fi
+          ./scripts/verify-release-tag.sh "$TAG"
+          git push origin "refs/tags/$TAG"
+          # A tag pushed using GITHUB_TOKEN does not start another push workflow.
+          gh workflow run rust-release.yml --ref "$TAG"

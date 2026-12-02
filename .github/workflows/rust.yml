@@ -37,6 +37,9 @@ jobs:
               - 'packages/rust/openengine/schema-release.json'
             rust:
               - 'scripts/prepare-release.py'
+              - 'scripts/install-gitsign.sh'
+              - 'scripts/verify-release-tag.sh'
+              - '.github/workflows/release-tag.yml'
               - 'proto/**'
               - 'buf.yaml'
               - 'scripts/package-release.sh'
