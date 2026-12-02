@@ -125,7 +125,7 @@ jobs:
           version=$(cargo metadata --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "openengine") | .version')
           tag="openengine-v${version}"
           fixture_id=0123456789abcdef0123456789abcdef
-          ./scripts/package-release.sh "$tag" "$fixture_id"
+          ./scripts/package-release.sh "$fixture_id"
           root="openengine-${version}"
           archive="target/package/${root}.crate"
           tar -tf "$archive" "$root/LICENSE" "$root/NOTICE"

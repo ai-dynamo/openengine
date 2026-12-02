@@ -110,7 +110,7 @@ jobs:
           BSR_COMMIT: ${{ steps.schema.outputs.bsr_commit }}
           EXISTING_CRATE_CHECKSUM: ${{ steps.registry.outputs.checksum }}
         run: |
-          ./scripts/package-release.sh "$GITHUB_REF_NAME" "$BSR_COMMIT"
+          ./scripts/package-release.sh "$BSR_COMMIT"
           version="${GITHUB_REF_NAME#openengine-v}"
           archive="target/package/openengine-${version}.crate"
           if [[ -n "$EXISTING_CRATE_CHECKSUM" ]]; then
@@ -149,7 +149,7 @@ jobs:
           BSR_COMMIT: ${{ needs.validate.outputs.bsr_commit }}
           CHECKSUM: ${{ needs.validate.outputs.checksum }}
         run: |
-          ./scripts/package-release.sh "$GITHUB_REF_NAME" "$BSR_COMMIT"
+          ./scripts/package-release.sh "$BSR_COMMIT"
           version="${GITHUB_REF_NAME#openengine-v}"
           echo "$CHECKSUM  target/package/openengine-${version}.crate" | sha256sum --check
 
