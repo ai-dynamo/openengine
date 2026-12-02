@@ -50,6 +50,17 @@ class SpdxHeaderTests(unittest.TestCase):
             (root / "example.py").write_text(HASH_HEADER, encoding="utf-8")
             self.assertEqual(CHECKER.validate_file(root, Path("example.py")), [])
 
+    def test_notice_uses_hash_header(self) -> None:
+        """NOTICE files at any depth take the hash-comment header."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "crate").mkdir()
+            for path in (Path("NOTICE"), Path("crate/NOTICE")):
+                (root / path).write_text(HASH_HEADER + "\nOpenEngine\n", encoding="utf-8")
+                self.assertEqual(CHECKER.validate_file(root, path), [])
+            (root / "NOTICE").write_text("OpenEngine\n", encoding="utf-8")
+            self.assertNotEqual(CHECKER.validate_file(root, Path("NOTICE")), [])
+
     def test_markdown_year_range_is_accepted(self) -> None:
         """A Markdown header accepts an inclusive copyright year range."""
         with tempfile.TemporaryDirectory() as directory:
@@ -188,6 +199,25 @@ class SpdxHeaderTests(unittest.TestCase):
             (root / "untracked.py").write_text(HASH_HEADER, encoding="utf-8")
             subprocess.run(["git", "add", "tracked.py"], cwd=root, check=True)
             self.assertEqual(CHECKER.tracked_files(root), [Path("tracked.py")])
+
+    def test_descriptor_sidecar_carries_google_attribution(self) -> None:
+        """The descriptor sidecar must declare the embedded BSD-3-Clause material."""
+        nvidia = HASH_HEADER.splitlines()[0].removeprefix("# ")
+        sidecar = CHECKER.DESCRIPTOR_SIDECAR
+        target = Path(str(sidecar).removesuffix(".license"))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / target.parent).mkdir(parents=True)
+            (root / target).write_bytes(b"\x00")
+            cases = {
+                "SPDX-License-Identifier: Apache-2.0\n" + CHECKER.GOOGLE_COPYRIGHT: False,
+                "SPDX-License-Identifier: Apache-2.0 AND BSD-3-Clause": False,
+                "SPDX-License-Identifier: Apache-2.0 AND BSD-3-Clause\n"
+                + CHECKER.GOOGLE_COPYRIGHT: True,
+            }
+            for body, valid in cases.items():
+                (root / sidecar).write_text(f"{nvidia}\n{body}\n", encoding="utf-8")
+                self.assertEqual(CHECKER.validate_file(root, target) == [], valid, body)
 
     def test_contributor_covenant_retains_its_license(self) -> None:
         """The third-party conduct policy cannot be relabeled as NVIDIA Apache."""

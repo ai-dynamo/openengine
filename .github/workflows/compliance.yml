@@ -49,21 +49,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Detect Rust workspace
-        id: rust
-        shell: bash
-        run: bash scripts/detect-rust-workspace.sh
-
       - name: Set up Rust
-        if: steps.rust.outputs.present == 'true'
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
 
       - name: Install cargo-deny
-        if: steps.rust.outputs.present == 'true'
         run: cargo install --locked cargo-deny --version 0.19.4
 
       - name: Check dependency licenses, bans, and sources
-        if: steps.rust.outputs.present == 'true'
         run: cargo deny --locked --all-features check licenses bans sources
 
   cargo_audit:
@@ -77,19 +69,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Detect Rust workspace
-        id: rust
-        shell: bash
-        run: bash scripts/detect-rust-workspace.sh
-
       - name: Set up Rust
-        if: steps.rust.outputs.present == 'true'
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
 
       - name: Install cargo-audit
-        if: steps.rust.outputs.present == 'true'
         run: cargo install --locked cargo-audit --version 0.23.0 --no-default-features
 
       - name: Scan for High and Critical Rust vulnerabilities
-        if: steps.rust.outputs.present == 'true'
         run: cargo audit --file Cargo.lock

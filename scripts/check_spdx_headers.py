@@ -22,6 +22,11 @@ SIDECAR_PATHS = {
     Path("packages/rust/openengine/schema-release.json"),
     Path("packages/rust/openengine/src/generated/openengine_descriptor.bin"),
 }
+# The descriptor set embeds Google's BSD-3-Clause struct.proto descriptor.
+DESCRIPTOR_SIDECAR = Path(
+    "packages/rust/openengine/src/generated/openengine_descriptor.bin.license"
+)
+GOOGLE_COPYRIGHT = "SPDX-FileCopyrightText: Copyright 2008 Google Inc."
 HTML_SUFFIXES = {".md"}
 HASH_SUFFIXES = {".py", ".toml", ".yaml", ".yml", ".sh"}
 HASH_FILENAMES = {
@@ -31,6 +36,7 @@ HASH_FILENAMES = {
     ".editorconfig",
     "CODEOWNERS",
     "Dockerfile",
+    "NOTICE",
 }
 YEAR_PATTERN = r"\d{4}(?:-\d{4})?"
 COPYRIGHT_TEXT = (
@@ -56,6 +62,10 @@ def header_patterns(path: Path) -> tuple[re.Pattern[str], re.Pattern[str]] | Non
     if path.suffix.lower() in {".rs", ".proto"}:
         return re.compile(rf"^// {COPYRIGHT_TEXT}$"), re.compile(
             rf"^// {LICENSE_TEXT}$"
+        )
+    if path == DESCRIPTOR_SIDECAR:
+        return re.compile(rf"^{COPYRIGHT_TEXT}$"), re.compile(
+            r"^SPDX-License-Identifier: Apache-2\.0 AND BSD-3-Clause$"
         )
     if path.suffix.lower() == ".license":
         return re.compile(rf"^{COPYRIGHT_TEXT}$"), re.compile(rf"^{LICENSE_TEXT}$")
@@ -117,6 +127,8 @@ def validate_file(root: Path, relative_path: Path) -> list[str]:
         return [f"{relative_path}: malformed or missing required copyright header"]
     if len(lines) <= start + 1 or not patterns[1].fullmatch(lines[start + 1]):
         return [f"{relative_path}: malformed or missing required license header"]
+    if relative_path == DESCRIPTOR_SIDECAR and GOOGLE_COPYRIGHT not in lines:
+        return [f"{relative_path}: missing Google copyright for struct.proto"]
     return []
 
 

@@ -19,13 +19,11 @@ Run the same checks locally with cargo-deny 0.19.4:
 cargo deny --locked --all-features check licenses bans sources
 ```
 
-The job uses Rust 1.98.1 and cargo-deny 0.19.4. Before the Rust bindings workspace lands, it reports success with a summary explaining that no Rust workspace is present. A nested Cargo manifest or lockfile without the root workspace manifest fails. Once the root `Cargo.toml` exists, the dependency checks run on every invocation.
-
-After PR #9 merges, remove `scripts/detect-rust-workspace.sh`, the `Detect Rust workspace` steps, and the `steps.rust.outputs.present` conditions from both dependency jobs. Run tool installation and scanning unconditionally so a missing workspace or lockfile fails the checks instead of reporting that no Rust workspace is present.
+The job runs on Rust 1.98.1 and requires the root workspace manifest and lockfile.
 
 ## High and Critical vulnerability report
 
-`Rust CVE audit` uses cargo-audit 0.23.0 with `severity_threshold = "high"` in `.cargo/audit.toml`. It scans `Cargo.lock` using the RustSec advisory database. High and Critical findings fail the job visibly, but this job is not a required merge check. It does not modify manifests or the lockfile, and it uses the same no-workspace detection as cargo-deny.
+`Rust CVE audit` uses cargo-audit 0.23.0 with `severity_threshold = "high"` in `.cargo/audit.toml`. It scans `Cargo.lock` using the RustSec advisory database. High and Critical findings fail the job visibly, but this job is not a required merge check. It reads the lockfile without modifying it.
 
 ```bash
 cargo audit --file Cargo.lock
