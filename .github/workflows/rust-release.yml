@@ -12,10 +12,6 @@ permissions:
 env:
   RUSTUP_TOOLCHAIN: "1.98.1"
 
-concurrency:
-  group: openengine-release
-  queue: max
-
 jobs:
   validate:
     name: Validate release
@@ -48,6 +44,9 @@ jobs:
           ./scripts/verify-release-tag.sh "$GITHUB_REF_NAME"
 
   crate:
+    concurrency:
+      group: openengine-publish-crate
+      queue: max
     name: Publish Rust crate
     needs: validate
     runs-on: ubuntu-latest
@@ -110,6 +109,9 @@ jobs:
         run: cargo publish --locked --allow-dirty --package openengine
 
   schema:
+    concurrency:
+      group: openengine-publish-schema
+      queue: max
     name: Publish Buf schema
     needs: validate
     runs-on: ubuntu-latest
