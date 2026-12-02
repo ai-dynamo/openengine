@@ -9,7 +9,7 @@ Merging a reviewed workspace version increase into `main` starts the release. Th
 
 ## Prepare the release
 
-From a checkout of the merged schema, run the preparation command with the version you want to release:
+Fetch `origin/main` and start a release branch from the merged schema. The preparation command and release CI check that the selected schema commit is in the history of `origin/main`.
 
 ```bash
 ./scripts/prepare-release.py 0.2.2
@@ -22,8 +22,10 @@ Add the release notes to [CHANGELOG.md](CHANGELOG.md), review the diff, and obta
 The [tag workflow](.github/workflows/release-tag.yml) signs `openengine-vX.Y.Z` with its GitHub Actions identity using Sigstore. An ordinary merge with the same version skips tagging. The workflow starts [publication](.github/workflows/rust-release.yml) on the signed tag.
 
 1. GitHub Actions verifies the tag signer, version and ancestry, regenerates the bindings, validates the schema and runs a Cargo publish dry run.
-2. The workflow checks crates.io for the version, then creates or verifies the versioned Buf label. Use that label to find the release. Buf’s default label, `main`, advances only when the tagged commit is still the tip of Git `main`. It verifies the published proto files and embeds the immutable Buf ID and Git identity in the crate.
-3. The crates.io job uses the GitHub `release` environment, reproduces the checked archive, and publishes it using Trusted Publishing. If the environment has required reviewers, GitHub waits for one to approve the job.
+2. The publish job uses the GitHub `release` environment for both registries. If the environment requires approval, the job waits before writing to either registry. It checks crates.io for the version, creates or verifies the versioned Buf label, and checks the published proto files against the tag.
+3. The job packages the crate with the immutable Buf commit and the tagged Git commit. It publishes through crates.io Trusted Publishing, or verifies the archive checksum if the version already exists. It then moves Buf’s `main` label if the tagged commit is still the tip of Git `main`.
+
+Configure the Buf write token as the `RELEASE_BUF_TOKEN` secret in the GitHub `release` environment. When migrating from the repository-level `BUF_TOKEN`, remove the old secret after the environment secret is in place and the previous workflow has been retired.
 
 ## Verify or retry
 

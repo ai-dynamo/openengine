@@ -5,6 +5,7 @@
 set -euo pipefail
 
 tag=${1:?expected a release tag}
+: "${BUF_TOKEN:?Set RELEASE_BUF_TOKEN in the GitHub release environment}"
 module=buf.build/openengine/openengine
 source_url="https://github.com/ai-dynamo/openengine/commit/$(git rev-parse HEAD)"
 # List labels so a network or authentication failure cannot look like an absent tag.

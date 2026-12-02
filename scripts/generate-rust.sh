@@ -26,6 +26,10 @@ case "$#:${1:-}" in
       schema_commit=$head
       revision=$current_revision
     fi
+    if ! git -C "$repository" merge-base --is-ancestor "$schema_commit" refs/remotes/origin/main; then
+      echo "Schema commit $schema_commit must be on origin/main. Fetch main and prepare the release from the merged schema." >&2
+      exit 1
+    fi
     ;;
   0:) ;;
   *) echo "usage: $0 [--refresh]" >&2; exit 2 ;;

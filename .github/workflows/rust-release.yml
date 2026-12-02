@@ -18,13 +18,9 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate release and publish schema
+    name: Validate release
     if: github.repository == 'ai-dynamo/openengine' && github.ref_type == 'tag' && startsWith(github.ref_name, 'openengine-v')
     runs-on: ubuntu-latest
-    outputs:
-      bsr_commit: ${{ steps.schema.outputs.bsr_commit }}
-      checksum: ${{ steps.package.outputs.checksum }}
-      registry_checksum: ${{ steps.registry.outputs.checksum }}
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.2
@@ -69,6 +65,27 @@ jobs:
           buf lint
           buf build
 
+  publish:
+    name: Publish schema and crate
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.2
+
+      - name: Set up Rust
+        run: rustup toolchain install "${RUSTUP_TOOLCHAIN}" --profile minimal --no-self-update
+
+      - name: Set up Buf
+        uses: bufbuild/buf-action@8c6a16e16f12ba20b6470afa9c2ba9b5ba8c97c3 # v1.5.0
+        with:
+          version: "1.72.0"
+          setup_only: true
+
       - name: Look up the crate version before publishing to Buf
         id: registry
         env:
@@ -97,12 +114,11 @@ jobs:
       - name: Publish schema or verify the existing release label
         id: schema
         env:
-          BUF_TOKEN: ${{ secrets.BUF_TOKEN }}
+          BUF_TOKEN: ${{ secrets.RELEASE_BUF_TOKEN }}
           EXISTING_CRATE_CHECKSUM: ${{ steps.registry.outputs.checksum }}
         run: ./scripts/publish-schema.sh "$GITHUB_REF_NAME"
 
       - name: Build crate with the published schema identity
-        id: package
         env:
           BSR_COMMIT: ${{ steps.schema.outputs.bsr_commit }}
           EXISTING_CRATE_CHECKSUM: ${{ steps.registry.outputs.checksum }}
@@ -113,48 +129,24 @@ jobs:
           if [[ -n "$EXISTING_CRATE_CHECKSUM" ]]; then
             echo "$EXISTING_CRATE_CHECKSUM  $archive" | sha256sum --check
           fi
-          echo "checksum=$(sha256sum "$archive" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate with crates.io
+        if: steps.registry.outputs.checksum == ''
+        id: auth
+        uses: rust-lang/crates-io-auth-action@c6f97d42243bad5fab37ca0427f495c86d5b1a18 # v1.0.5
+
+      - name: Publish to crates.io
+        if: steps.registry.outputs.checksum == ''
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked --allow-dirty --package openengine
 
       - name: Update the Buf default label when releasing the tip of main
         env:
-          BUF_TOKEN: ${{ secrets.BUF_TOKEN }}
+          BUF_TOKEN: ${{ secrets.RELEASE_BUF_TOKEN }}
           BSR_COMMIT: ${{ steps.schema.outputs.bsr_commit }}
         run: |
           git fetch --no-tags origin main
           if [[ $(git rev-parse HEAD) == "$(git rev-parse FETCH_HEAD)" ]]; then
             buf registry module commit add-label "buf.build/openengine/openengine:$BSR_COMMIT" --label main
           fi
-
-  publish:
-    name: Publish crate
-    needs: validate
-    if: needs.validate.outputs.registry_checksum == ''
-    runs-on: ubuntu-latest
-    environment: release
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.2
-
-      - name: Set up Rust
-        run: rustup toolchain install "${RUSTUP_TOOLCHAIN}" --profile minimal --no-self-update
-
-      - name: Reproduce the validated package
-        env:
-          BSR_COMMIT: ${{ needs.validate.outputs.bsr_commit }}
-          CHECKSUM: ${{ needs.validate.outputs.checksum }}
-        run: |
-          ./scripts/package-release.sh "$BSR_COMMIT"
-          version="${GITHUB_REF_NAME#openengine-v}"
-          echo "$CHECKSUM  target/package/openengine-${version}.crate" | sha256sum --check
-
-      - name: Authenticate with crates.io
-        id: auth
-        uses: rust-lang/crates-io-auth-action@c6f97d42243bad5fab37ca0427f495c86d5b1a18 # v1.0.5
-
-      - name: Publish to crates.io
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        run: cargo publish --locked --allow-dirty --package openengine
