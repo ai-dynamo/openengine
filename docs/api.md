@@ -137,7 +137,7 @@ message ParallelismInfo {
 }
 ```
 
-Revision `1` is the schema in this repository. Every server must populate:
+Every server must populate the following fields.
 
 - `schema_revision` with the exact monotonically increasing contract revision it
   implements. Zero is invalid.
@@ -147,8 +147,7 @@ Revision `1` is the schema in this repository. Every server must populate:
   revision. Unpublished builds may use an immutable OpenEngine source commit;
   moving labels or branch names such as `main` are not valid.
 
-Servers implementing this contract advertise `schema_revision = 1` and
-`minimum_client_revision = 1`.
+See the [Buf module document](../proto/buf.md) for the current wire revision and minimum client revision.
 
 Clients should also define the oldest server revision they support and fail
 closed when the advertised revision or release is outside their tested

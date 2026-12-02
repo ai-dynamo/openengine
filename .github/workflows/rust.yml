@@ -21,6 +21,7 @@ jobs:
       pull-requests: read
     outputs:
       rust: ${{ steps.filter.outputs.rust }}
+      release: ${{ steps.filter.outputs.release }}
     steps:
       - name: Check out repository for push comparison
         if: github.event_name == 'push'
@@ -31,7 +32,11 @@ jobs:
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           filters: |
+            release:
+              - 'Cargo.toml'
+              - 'packages/rust/openengine/schema-release.json'
             rust:
+              - 'scripts/prepare-release.py'
               - 'proto/**'
               - 'buf.yaml'
               - 'scripts/package-release.sh'
@@ -65,11 +70,15 @@ jobs:
       - name: Set up Rust
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
 
-      - name: Check schema release metadata
-        run: ./scripts/check-schema-release.sh
-
       - name: Check generated bindings
-        run: ./scripts/check-generated.sh
+        env:
+          RELEASE_CHANGE: ${{ needs.changes.outputs.release }}
+        run: |
+          if [[ "$RELEASE_CHANGE" == true ]]; then
+            ./scripts/check-generated.sh --refresh
+          else
+            ./scripts/check-generated.sh
+          fi
 
   check:
     name: Rust ${{ matrix.toolchain }}

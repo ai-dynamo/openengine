@@ -48,14 +48,8 @@ jobs:
       - name: Check release version
         run: ./scripts/check-release-version.sh "${GITHUB_REF_NAME}"
 
-      - name: Check schema metadata
-        run: ./scripts/check-schema-release.sh
-
-      - name: Check bindings against the tagged proto files
-        run: |
-          source_commit=$(jq -er '.schema_git_commit' packages/rust/openengine/schema-release.json)
-          git diff --exit-code "$source_commit" HEAD -- ':(glob)proto/**/*.proto'
-          ./scripts/check-generated.sh
+      - name: Check bindings against the tagged schema
+        run: ./scripts/check-generated.sh --refresh
 
       - name: Preview the crate before publication
         run: cargo publish --dry-run --locked --package openengine

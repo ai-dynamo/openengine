@@ -163,10 +163,7 @@ buf generate buf.build/openengine/openengine:b7001e32713d4b8abc70d49dd1be6113
 
 Consumers that import OpenEngine from their own Protobuf module may instead declare it in `buf.yaml`; commit the resulting `buf.lock` so builds resolve the same content. Keep generator plugins version-pinned in `buf.gen.yaml`.
 
-Servers implementing this contract advertise schema revision `1`, minimum
-client revision `1`, and the immutable BSR module commit they consumed in
-`ServerInfo.schema_release`. Unpublished local builds may use an immutable
-OpenEngine source commit instead.
+The [Buf module document](proto/buf.md) lists the wire revision and minimum client revision. Published servers advertise the immutable Buf commit in `ServerInfo.schema_release`. Unpublished builds may use an immutable OpenEngine source commit.
 
 See [`RELEASING.md`](RELEASING.md) for BSR publication.
 
@@ -182,7 +179,7 @@ cargo add openengine
 use openengine::v1::{control_client::ControlClient, inference_client::InferenceClient};
 ```
 
-The crate contains checked-in generated source and a complete protobuf descriptor set. Consumer builds do not run Buf or `protoc`. The crate also exposes the schema revision and immutable BSR commit corresponding to its bindings.
+The crate contains checked-in generated source and a complete protobuf descriptor set. Consumer builds do not run Buf or `protoc`. On crates.io, `SCHEMA_RELEASE` is the immutable Buf commit. Git and vendored Git builds expose the pinned OpenEngine source commit.
 
 [Rust crate release notes](CHANGELOG.md)
 

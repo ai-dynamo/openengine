@@ -9,18 +9,21 @@ A signed `openengine-vX.Y.Z` tag on a commit in `main` publishes the schema to B
 
 ## Prepare the release
 
-1. Set the workspace package version in `Cargo.toml` and add release notes to [CHANGELOG.md](CHANGELOG.md).
-2. Refresh `Cargo.lock` with `cargo metadata --format-version 1 > /dev/null`. Set `schema_git_commit` in `packages/rust/openengine/schema-release.json` to a merged OpenEngine commit containing the exact proto files to ship. Regenerate the bindings with `./scripts/generate-rust.sh` and review the changes to `Cargo.lock` and the generated files. If the wire revision changes, update `schema_revision` in `proto/buf.md` and `packages/rust/openengine/schema-release.json`.
-3. Merge the release PR after review, Buf validation, Rust tests and package checks. Confirm release clearance before tagging.
+From a checkout of the merged schema, run the preparation command with the version you want to release:
+
+```bash
+./scripts/prepare-release.py 0.2.2
+```
+
+Add the release notes to [CHANGELOG.md](CHANGELOG.md), review the diff, and merge the release PR. The command updates the workspace version, lockfile and generated bindings. It reuses the existing source pin when the proto files and wire revision still match.
 
 ## Publish
 
-Check out the merged release commit. For version 0.2.1:
+After release clearance, check out the merged release commit and derive the tag from its crate version:
 
 ```bash
-tag=openengine-v0.2.1
-./scripts/check-release-version.sh "$tag"
-git tag --sign "$tag" -m "OpenEngine 0.2.1"
+tag=$(./scripts/check-release-version.sh)
+git tag --sign "$tag" -m "$tag"
 git verify-tag "$tag"
 ```
 
