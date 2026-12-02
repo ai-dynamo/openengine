@@ -22,7 +22,7 @@ buf generate buf.build/openengine/openengine:${OPENENGINE_BSR_COMMIT}
 
 Consumers that declare OpenEngine as a Protobuf dependency should commit the resulting `buf.lock` and keep generator plugins version-pinned in `buf.gen.yaml`. A release label may be used for discovery, but production dependencies should pin the immutable commit.
 
-Servers implementing this contract advertise `schema_revision = 1`, `minimum_client_revision = 1`, and the immutable BSR module commit in `ServerInfo.schema_release`.
+Servers implementing this contract advertise `schema_revision = 1`, `minimum_client_revision = 1`, and the tagged OpenEngine Git commit in `ServerInfo.schema_release` starting with 0.2.1. Older servers can report a Buf module commit.
 
 ## Resources
 

@@ -47,26 +47,8 @@ jobs:
           ./scripts/install-gitsign.sh
           ./scripts/verify-release-tag.sh "$GITHUB_REF_NAME"
 
-      - name: Check bindings against the tagged schema
-        run: ./scripts/check-generated.sh --refresh
-
-      - name: Preview the crate before publication
-        run: cargo publish --dry-run --locked --package openengine
-
-      - name: Set up Buf
-        uses: bufbuild/buf-action@8c6a16e16f12ba20b6470afa9c2ba9b5ba8c97c3 # v1.5.0
-        with:
-          version: "1.72.0"
-          setup_only: true
-
-      - name: Validate schema
-        run: |
-          buf format --diff --exit-code
-          buf lint
-          buf build
-
-  publish:
-    name: Publish schema and crate
+  crate:
+    name: Publish Rust crate
     needs: validate
     runs-on: ubuntu-latest
     environment: release
@@ -80,13 +62,7 @@ jobs:
       - name: Set up Rust
         run: rustup toolchain install "${RUSTUP_TOOLCHAIN}" --profile minimal --no-self-update
 
-      - name: Set up Buf
-        uses: bufbuild/buf-action@8c6a16e16f12ba20b6470afa9c2ba9b5ba8c97c3 # v1.5.0
-        with:
-          version: "1.72.0"
-          setup_only: true
-
-      - name: Look up the crate version before publishing to Buf
+      - name: Look up the crate version
         id: registry
         env:
           VERSION: ${{ github.ref_name }}
@@ -111,19 +87,11 @@ jobs:
               ;;
           esac
 
-      - name: Publish schema or verify the existing release label
-        id: schema
+      - name: Package the tagged Git commit
         env:
-          BUF_TOKEN: ${{ secrets.RELEASE_BUF_TOKEN }}
-          EXISTING_CRATE_CHECKSUM: ${{ steps.registry.outputs.checksum }}
-        run: ./scripts/publish-schema.sh "$GITHUB_REF_NAME"
-
-      - name: Build crate with the published schema identity
-        env:
-          BSR_COMMIT: ${{ steps.schema.outputs.bsr_commit }}
           EXISTING_CRATE_CHECKSUM: ${{ steps.registry.outputs.checksum }}
         run: |
-          ./scripts/package-release.sh "$BSR_COMMIT"
+          ./scripts/package-release.sh
           version="${GITHUB_REF_NAME#openengine-v}"
           archive="target/package/openengine-${version}.crate"
           if [[ -n "$EXISTING_CRATE_CHECKSUM" ]]; then
@@ -141,7 +109,50 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
         run: cargo publish --locked --allow-dirty --package openengine
 
+  schema:
+    name: Publish Buf schema
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - name: Check whether Buf publishing is configured
+        id: config
+        env:
+          BUF_TOKEN: ${{ secrets.RELEASE_BUF_TOKEN }}
+        run: |
+          if [[ -n "$BUF_TOKEN" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping Buf publication because RELEASE_BUF_TOKEN is unset."
+          fi
+
+      - name: Check out repository
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.2
+
+      - name: Set up Buf
+        if: steps.config.outputs.enabled == 'true'
+        uses: bufbuild/buf-action@8c6a16e16f12ba20b6470afa9c2ba9b5ba8c97c3 # v1.5.0
+        with:
+          version: "1.72.0"
+          setup_only: true
+
+      - name: Validate schema
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          buf format --diff --exit-code
+          buf lint
+          buf build
+
+      - name: Publish schema or verify the existing release label
+        if: steps.config.outputs.enabled == 'true'
+        id: schema
+        env:
+          BUF_TOKEN: ${{ secrets.RELEASE_BUF_TOKEN }}
+        run: ./scripts/publish-schema.sh "$GITHUB_REF_NAME"
+
       - name: Update the Buf default label when releasing the tip of main
+        if: steps.config.outputs.enabled == 'true'
         env:
           BUF_TOKEN: ${{ secrets.RELEASE_BUF_TOKEN }}
           BSR_COMMIT: ${{ steps.schema.outputs.bsr_commit }}

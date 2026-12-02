@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 This directory is the canonical `openengine.v1` wire contract. All proto files
 share the same package and together define the API.
 
-The [Buf module document](../../buf.md) lists the current wire revision and minimum client revision. Look up the release tag in the [Buf Schema Registry](https://buf.build/openengine/openengine) for its immutable BSR commit. Published servers advertise that commit in `ServerInfo.schema_release`. Unpublished builds may use a source commit.
+The [Buf module document](../../buf.md) lists the current wire revision and minimum client revision. Starting with 0.2.1, published servers advertise the tagged OpenEngine Git commit in `ServerInfo.schema_release`. Older servers can report a Buf module commit. Buf consumers can look up a published label in the [Buf Schema Registry](https://buf.build/openengine/openengine) to pin their dependency.
 
 | File | Area |
 | --- | --- |

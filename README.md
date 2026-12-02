@@ -138,7 +138,7 @@ Run the Buf checks locally before opening a protocol change.
 
 ## Release identifiers
 
-Starting with 0.2.1, merging a reviewed version bump creates one signed Git tag, `openengine-vX.Y.Z`, for the Buf schema and Rust crate. Both artifacts come from the tagged commit. Earlier schema-only releases used `vX.Y.Z`. The table shows a published schema pin you can use today.
+Starting with 0.2.1, merging a reviewed version bump creates one signed Git tag, `openengine-vX.Y.Z`, for the Buf schema and Rust crate. The crate publishes from the tagged commit. When Buf publishing is configured, the same tag also publishes the schema independently. Earlier schema-only releases used `vX.Y.Z`. The table shows a published schema pin you can use today.
 
 | Artifact | Release identifier |
 | --- | --- |
@@ -149,7 +149,7 @@ Starting with 0.2.1, merging a reviewed version bump creates one signed Git tag,
 | BSR module | [`buf.build/openengine/openengine`](https://buf.build/openengine/openengine) |
 | Immutable BSR commit | `b7001e32713d4b8abc70d49dd1be6113` |
 
-Use the immutable BSR commit as the dependency identifier. Resolve other release labels with `buf registry module label info buf.build/openengine/openengine:<tag>`.
+Use the immutable BSR commit when pinning a Buf dependency. Resolve other release labels with `buf registry module label info buf.build/openengine/openengine:<tag>`.
 
 ## Consume from Buf
 
@@ -163,7 +163,7 @@ buf generate buf.build/openengine/openengine:b7001e32713d4b8abc70d49dd1be6113
 
 Consumers that import OpenEngine from their own Protobuf module may instead declare it in `buf.yaml`; commit the resulting `buf.lock` so builds resolve the same content. Keep generator plugins version-pinned in `buf.gen.yaml`.
 
-The [Buf module document](proto/buf.md) lists the wire revision and minimum client revision. Published servers advertise the immutable Buf commit in `ServerInfo.schema_release`. Unpublished builds may use an immutable OpenEngine source commit.
+The [Buf module document](proto/buf.md) lists the wire revision and minimum client revision. Starting with 0.2.1, published servers advertise the tagged OpenEngine Git commit in `ServerInfo.schema_release`. Older servers can report a Buf module commit.
 
 See [`RELEASING.md`](RELEASING.md) for BSR publication.
 
@@ -179,7 +179,7 @@ cargo add openengine
 use openengine::v1::{control_client::ControlClient, inference_client::InferenceClient};
 ```
 
-The crate contains checked-in generated source and a complete protobuf descriptor set. Consumer builds do not run Buf or `protoc`. On crates.io, `SCHEMA_RELEASE` is the immutable Buf commit. Git and vendored Git builds expose the pinned OpenEngine source commit.
+The crate contains checked-in generated source and a complete protobuf descriptor set. Consumer builds do not run Buf or `protoc`. On crates.io, `SCHEMA_RELEASE` is the full Git commit identified by the signed release tag. Git and vendored Git builds expose the pinned OpenEngine source commit.
 
 [Rust crate release notes](CHANGELOG.md)
 

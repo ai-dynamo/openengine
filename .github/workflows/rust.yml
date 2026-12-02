@@ -21,7 +21,6 @@ jobs:
       pull-requests: read
     outputs:
       rust: ${{ steps.filter.outputs.rust }}
-      release: ${{ steps.filter.outputs.release }}
     steps:
       - name: Check out repository for push comparison
         if: github.event_name == 'push'
@@ -32,9 +31,6 @@ jobs:
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           filters: |
-            release:
-              - 'Cargo.toml'
-              - 'packages/rust/openengine/schema-release.json'
             rust:
               - 'scripts/prepare-release.py'
               - 'scripts/install-gitsign.sh'
@@ -74,14 +70,7 @@ jobs:
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
 
       - name: Check generated bindings
-        env:
-          RELEASE_CHANGE: ${{ needs.changes.outputs.release }}
-        run: |
-          if [[ "$RELEASE_CHANGE" == true ]]; then
-            ./scripts/check-generated.sh --refresh
-          else
-            ./scripts/check-generated.sh
-          fi
+        run: ./scripts/check-generated.sh
 
   check:
     name: Rust ${{ matrix.toolchain }}
@@ -136,14 +125,13 @@ jobs:
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "openengine") | .version')
           tag="openengine-v${version}"
-          fixture_id=0123456789abcdef0123456789abcdef
-          ./scripts/package-release.sh "$fixture_id"
+          ./scripts/package-release.sh
           root="openengine-${version}"
           archive="target/package/${root}.crate"
           tar -tf "$archive" "$root/LICENSE" "$root/NOTICE"
           tar -xOf "$archive" "$root/schema-release.json" |
-            jq -e --arg id "$fixture_id" --arg tag "$tag" --arg sha "$(git rev-parse HEAD)" \
-              '.schema_release == $id and .schema_git_tag == $tag and .schema_git_commit == $sha'
+            jq -e --arg tag "$tag" --arg sha "$(git rev-parse HEAD)" \
+              '.schema_git_tag == $tag and .schema_git_commit == $sha and .schema_release == $sha'
           cargo publish --dry-run --locked --allow-dirty --package openengine
 
   rust-ci:

@@ -10,18 +10,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let revision = metadata["schema_revision"]
         .as_u64()
         .ok_or("missing schema revision")?;
-    let (id, length) = match metadata.get("schema_release") {
-        Some(value) => (value.as_str().ok_or("invalid Buf commit")?, 32),
-        None => (
-            metadata["schema_git_commit"]
-                .as_str()
-                .ok_or("missing source commit")?,
-            40,
-        ),
-    };
+    let id = metadata["schema_git_commit"]
+        .as_str()
+        .ok_or("missing schema Git commit")?;
     if revision == 0
         || revision > u32::MAX.into()
-        || id.len() != length
+        || id.len() != 40
         || !id
             .bytes()
             .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
@@ -31,7 +25,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let out = PathBuf::from(env::var_os("OUT_DIR").ok_or("missing OUT_DIR")?);
     fs::write(out.join("schema.rs"), format!(
         "/// Revision of the wire contract.\npub const SCHEMA_REVISION: u32 = {revision};\n\n\
-         /// Immutable BSR commit, or the source commit for unpublished builds.\npub const SCHEMA_RELEASE: &str = {id:?};\n"
+         /// OpenEngine Git commit identifying the schema.\npub const SCHEMA_RELEASE: &str = {id:?};\n"
     ))?;
     Ok(())
 }

@@ -6,6 +6,11 @@ set -euo pipefail
 
 repository=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
+pin=$(jq -er '.schema_git_commit' "${repository}/packages/rust/openengine/schema-release.json")
+if ! git -C "$repository" merge-base --is-ancestor "$pin" refs/remotes/origin/main; then
+  echo "The checked-in schema pin $pin must be on origin/main." >&2
+  exit 1
+fi
 "${repository}/scripts/generate-rust.sh" "$@"
 
 generated=(packages/rust/openengine/src/generated packages/rust/openengine/schema-release.json)

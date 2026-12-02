@@ -16,15 +16,17 @@ revision_at() {
       else error("expected one schema_revision declaration in proto/buf.md") end'
 }
 
-revision=$(revision_at "$schema_commit")
 case "$#:${1:-}" in
+  1:--release)
+    schema_commit=$(git -C "$repository" rev-parse HEAD)
+    ;;
   1:--refresh)
     head=$(git -C "$repository" rev-parse HEAD)
-    current_revision=$(revision_at "$head")
     changed_protos=$(git -C "$repository" diff --name-only "$schema_commit" "$head" -- ':(glob)proto/**/*.proto')
-    if [[ $revision != "$current_revision" || -n $changed_protos ]]; then
+    previous_revision=$(revision_at "$schema_commit")
+    current_revision=$(revision_at "$head")
+    if [[ -n $changed_protos || $previous_revision != "$current_revision" ]]; then
       schema_commit=$head
-      revision=$current_revision
     fi
     if ! git -C "$repository" merge-base --is-ancestor "$schema_commit" refs/remotes/origin/main; then
       echo "Schema commit $schema_commit must be on origin/main. Fetch main and prepare the release from the merged schema." >&2
@@ -32,8 +34,9 @@ case "$#:${1:-}" in
     fi
     ;;
   0:) ;;
-  *) echo "usage: $0 [--refresh]" >&2; exit 2 ;;
+  *) echo "usage: $0 [--refresh|--release]" >&2; exit 2 ;;
 esac
+revision=$(revision_at "$schema_commit")
 proto_root=$(mktemp -d)
 trap 'rm -rf "${proto_root}"' EXIT
 git -C "${repository}" archive "${schema_commit}:proto" | tar -x -C "${proto_root}"

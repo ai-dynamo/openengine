@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Releasing OpenEngine
 
-Merging a reviewed workspace version increase into `main` starts the release. The versioned Git tag, Buf schema, and Rust crate all identify the squash-merge commit.
+Merging a reviewed workspace version increase into `main` starts the release. The signed Git tag identifies the merge commit used for the Rust crate and for optional Buf publication.
 
 ## Prepare the release
 
@@ -21,14 +21,15 @@ Add the release notes to [CHANGELOG.md](CHANGELOG.md), review the diff, and obta
 
 The [tag workflow](.github/workflows/release-tag.yml) signs `openengine-vX.Y.Z` with its GitHub Actions identity using Sigstore. An ordinary merge with the same version skips tagging. The workflow starts [publication](.github/workflows/rust-release.yml) on the signed tag.
 
-1. GitHub Actions verifies the tag signer, version and ancestry, regenerates the bindings, validates the schema and runs a Cargo publish dry run.
-2. The publish job uses the GitHub `release` environment for both registries. If the environment requires approval, the job waits before writing to either registry. It checks crates.io for the version, creates or verifies the versioned Buf label, and checks the published proto files against the tag.
-3. The job packages the crate with the immutable Buf commit and the tagged Git commit. It publishes through crates.io Trusted Publishing, or verifies the archive checksum if the version already exists. It then moves Buf’s `main` label if the tagged commit is still the tip of Git `main`.
+GitHub Actions verifies the tag signer, version and ancestry. Two independent jobs then use the GitHub `release` environment. Its reviewer settings apply to both jobs.
 
-Configure the Buf write token as the `RELEASE_BUF_TOKEN` secret in the GitHub `release` environment. When migrating from the repository-level `BUF_TOKEN`, remove the old secret after the environment secret is in place and the previous workflow has been retired.
+- **crates.io.** CI generates the bindings from the tagged source, embeds the full Git commit as `SCHEMA_RELEASE`, and publishes through Trusted Publishing. If that crate version already exists, the workflow verifies its checksum.
+- **Buf.** Set `RELEASE_BUF_TOKEN` in the `release` environment to enable schema publication. Without the token, the job logs a notice and skips its registry steps. When configured, it validates the schema, publishes or verifies the versioned label, and updates the Buf default label if the tag still points to the tip of Git `main`.
+
+The crate can publish even when the Buf token is missing or the Buf registry is unavailable. When migrating the Buf credential, retire the repository-level `BUF_TOKEN` after the previous workflow is retired.
 
 ## Verify or retry
 
-Set `tag` to the release tag and run `buf registry module label info "buf.build/openengine/openengine:$tag"` to get the immutable Buf commit. The published crate's `schema-release.json` records that commit and the tagged Git SHA. Verify the version on [crates.io](https://crates.io/crates/openengine/versions). Release notes live in the tagged changelog.
+Compare the crate’s `schema-release.json` with `git rev-parse "openengine-vX.Y.Z^{commit}"`. The crate’s `SCHEMA_RELEASE` is the same Git SHA. Release notes live in the tagged changelog.
 
-If tagging or dispatch fails, rerun the tag workflow for the original merge. It can reuse a tag pointing to that commit. If publication stops between registries, select **Re-run all jobs** for the same tag in Actions. This checks crates.io again if the upload succeeded before the runner timed out. An existing Buf label must point back to the same Git commit, and an existing crates.io version must match the rebuilt archive checksum. Investigate a mismatch before preparing a new version.
+For a failed job, choose **Re-run failed jobs** in Actions. To publish to Buf later after adding its token, dispatch the release workflow on the original tag. A retry checks the crate archive checksum and verifies the Buf label’s source link and schema bytes before reusing existing publications. If signing or dispatch failed, rerun the tag workflow for the original merge.
