@@ -19,11 +19,11 @@ Add the release notes to [CHANGELOG.md](CHANGELOG.md), review the diff, and obta
 
 ## Publish
 
-The [tag workflow](.github/workflows/release-tag.yml) signs `openengine-vX.Y.Z` with its GitHub Actions identity using Sigstore. An ordinary merge with the same version skips tagging. The workflow starts [publication](.github/workflows/rust-release.yml) on the tag so the existing crates.io approval and Trusted Publishing settings apply.
+The [tag workflow](.github/workflows/release-tag.yml) signs `openengine-vX.Y.Z` with its GitHub Actions identity using Sigstore. An ordinary merge with the same version skips tagging. The workflow starts [publication](.github/workflows/rust-release.yml) on the signed tag.
 
 1. GitHub Actions verifies the tag signer, version and ancestry, regenerates the bindings, validates the schema and runs a Cargo publish dry run.
 2. The workflow checks crates.io for the version, then creates or verifies the versioned Buf label. Use that label to find the release. Buf’s default label, `main`, advances only when the tagged commit is still the tip of Git `main`. It verifies the published proto files and embeds the immutable Buf ID and Git identity in the crate.
-3. A DevOps reviewer approves the crates.io job in the GitHub `release` environment. The job reproduces the checked archive and publishes it using Trusted Publishing.
+3. The crates.io job uses the GitHub `release` environment, reproduces the checked archive, and publishes it using Trusted Publishing. If the environment has required reviewers, GitHub waits for one to approve the job.
 
 ## Verify or retry
 
