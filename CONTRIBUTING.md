@@ -39,11 +39,10 @@ buf build
 buf lint
 ```
 
-The Rust crate uses the Git commit recorded in `packages/rust/openengine/schema-release.json`. When adopting a published schema, fetch its commit and tag, update the manifest, run `./scripts/generate-rust.sh`, and commit the generated files. Run the following checks from the clean checkout.
+When the wire revision changes, update its declaration in [the Buf module document](proto/buf.md) with the protocol change. After merge, run `./scripts/generate-rust.sh --refresh` to adopt that schema in the Rust bindings. Release preparation runs this for you. Run these checks from a clean checkout.
 
 ```bash
 ./scripts/check-generated.sh
-./scripts/check-schema-release.sh
 
 cargo check --locked --workspace --all-targets
 cargo test --locked --package openengine

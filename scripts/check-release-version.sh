@@ -4,13 +4,7 @@
 
 set -euo pipefail
 
-if [[ $# -ne 1 || ! $1 =~ ^openengine-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-  echo "usage: $0 openengine-vMAJOR.MINOR.PATCH" >&2
-  exit 2
-fi
-
 repository=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-tag_version=${BASH_REMATCH[1]}
 crate_version=$(
   cargo metadata \
     --manifest-path "${repository}/Cargo.toml" \
@@ -19,10 +13,13 @@ crate_version=$(
     | jq --raw-output '.packages[] | select(.name == "openengine") | .version'
 )
 
-if [[ -z ${crate_version} || ${crate_version} != "${tag_version}" ]]; then
-  echo "release tag: ${tag_version}" >&2
-  echo "Rust crate: ${crate_version:-not found}" >&2
+if [[ ! $crate_version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Expected a MAJOR.MINOR.PATCH crate version, got: $crate_version" >&2
   exit 1
 fi
-
-echo "OpenEngine crate release version matches: ${tag_version}"
+tag="openengine-v${crate_version}"
+if (( $# > 1 )) || [[ $# == 1 && $1 != "$tag" ]]; then
+  echo "Expected release tag: $tag" >&2
+  exit 1
+fi
+echo "$tag"

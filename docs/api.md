@@ -114,7 +114,7 @@ message ServerInfo {
   KvConnectorInfo kv_connector = 7;
   uint32 schema_revision = 8;         // Contract revision implemented; zero is invalid.
   uint32 minimum_client_revision = 9; // Oldest compatible contract revision.
-  string schema_release = 10;         // Immutable BSR module commit.
+  string schema_release = 10;         // OpenEngine Git commit; older releases used a Buf commit.
   DeploymentCapacity capacity = 11; // Configured capacity for this deployed server.
   google.protobuf.Struct extra = 12; // Engine-specific, non-portable; read opportunistically.
 }
@@ -137,18 +137,15 @@ message ParallelismInfo {
 }
 ```
 
-Revision `1` is the schema in this repository. Every server must populate:
+Every server must populate the following fields.
 
 - `schema_revision` with the exact monotonically increasing contract revision it
   implements. Zero is invalid.
 - `minimum_client_revision` with the oldest client revision the server supports.
   A client below this revision must reject the server as incompatible.
-- `schema_release` with the immutable BSR module commit containing that
-  revision. Unpublished builds may use an immutable OpenEngine source commit;
-  moving labels or branch names such as `main` are not valid.
+- `schema_release` with the full 40-character OpenEngine Git commit used for the schema. Starting with 0.2.1, published servers report the commit pointed to by the signed release tag. Source builds report the commit used to generate their bindings. Older servers can report a 32-character Buf module commit. Clients that pin tested releases should retain the legacy IDs they support and add the Git SHAs of newly tested releases.
 
-Servers implementing this contract advertise `schema_revision = 1` and
-`minimum_client_revision = 1`.
+See the [Buf module document](../proto/buf.md) for the current wire revision and minimum client revision.
 
 Clients should also define the oldest server revision they support and fail
 closed when the advertised revision or release is outside their tested

@@ -6,15 +6,18 @@ set -euo pipefail
 
 repository=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
-"${repository}/scripts/generate-rust.sh"
+pin=$(jq -er '.schema_git_commit' "${repository}/packages/rust/openengine/schema-release.json")
+if ! git -C "$repository" merge-base --is-ancestor "$pin" refs/remotes/origin/main; then
+  echo "The checked-in schema pin $pin must be on origin/main." >&2
+  exit 1
+fi
+"${repository}/scripts/generate-rust.sh" "$@"
 
-if [[ -n $(git -C "${repository}" status --porcelain --untracked-files=all -- \
-  packages/rust/openengine/src/generated) ]]; then
-  git -C "${repository}" diff -- \
-    packages/rust/openengine/src/generated
-  git -C "${repository}" status --short -- \
-    packages/rust/openengine/src/generated
-  echo "Generated bindings are out of date. Run the generation scripts and commit the result." >&2
+generated=(packages/rust/openengine/src/generated packages/rust/openengine/schema-release.json)
+if [[ -n $(git -C "$repository" status --porcelain --untracked-files=all -- "${generated[@]}") ]]; then
+  git -C "$repository" diff -- "${generated[@]}"
+  git -C "$repository" status --short -- "${generated[@]}"
+  echo "Rust bindings or schema metadata are stale. Run ./scripts/generate-rust.sh $* and commit the result." >&2
   exit 1
 fi
 

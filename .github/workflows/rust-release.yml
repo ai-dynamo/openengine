@@ -1,12 +1,10 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-name: Rust crate release
+name: OpenEngine release
 
 on:
-  push:
-    tags:
-      - "openengine-v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,9 +15,8 @@ env:
 jobs:
   validate:
     name: Validate release
+    if: github.repository == 'ai-dynamo/openengine' && github.ref_type == 'tag' && startsWith(github.ref_name, 'openengine-v')
     runs-on: ubuntu-latest
-    outputs:
-      published: ${{ steps.registry.outputs.published }}
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.2
@@ -41,49 +38,17 @@ jobs:
       - name: Check release version
         run: ./scripts/check-release-version.sh "${GITHUB_REF_NAME}"
 
-      - name: Check schema release metadata
-        run: ./scripts/check-schema-release.sh --verify-registry
-
-      - name: Check generated bindings
-        run: ./scripts/check-generated.sh
-
-      - name: Build publishable crate
-        run: cargo package --locked --package openengine
-
-      - name: Check for an existing publication
-        id: registry
-        env:
-          VERSION: ${{ github.ref_name }}
-        shell: bash
+      - name: Verify the release workflow signed this tag for this commit
         run: |
-          version="${VERSION#openengine-v}"
-          url="https://crates.io/api/v1/crates/openengine/${version}"
-          user_agent="openengine-release (+https://github.com/ai-dynamo/openengine)"
-          response="${RUNNER_TEMP}/openengine-${version}.json"
-          status="$(curl --silent --show-error --user-agent "${user_agent}" --output "${response}" --write-out '%{http_code}' "${url}")"
-          case "${status}" in
-            200)
-              remote_checksum="$(jq --raw-output '.version.checksum' "${response}")"
-              local_checksum="$(sha256sum "target/package/openengine-${version}.crate" | cut --delimiter=' ' --fields=1)"
-              if [[ "${local_checksum}" != "${remote_checksum}" ]]; then
-                echo "::error::crates.io already has openengine ${version} with different contents"
-                exit 1
-              fi
-              echo "published=true" >> "${GITHUB_OUTPUT}"
-              ;;
-            404)
-              echo "published=false" >> "${GITHUB_OUTPUT}"
-              ;;
-            *)
-              echo "::error::crates.io returned HTTP ${status}"
-              exit 1
-              ;;
-          esac
+          ./scripts/install-gitsign.sh
+          ./scripts/verify-release-tag.sh "$GITHUB_REF_NAME"
 
-  publish:
-    name: Publish crate
+  crate:
+    concurrency:
+      group: openengine-publish-crate
+      queue: max
+    name: Publish Rust crate
     needs: validate
-    if: needs.validate.outputs.published != 'true'
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -96,11 +61,105 @@ jobs:
       - name: Set up Rust
         run: rustup toolchain install "${RUSTUP_TOOLCHAIN}" --profile minimal --no-self-update
 
+      - name: Look up the crate version
+        id: registry
+        env:
+          VERSION: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          version="${VERSION#openengine-v}"
+          url="https://crates.io/api/v1/crates/openengine/${version}"
+          user_agent="openengine-release (+https://github.com/ai-dynamo/openengine)"
+          response="${RUNNER_TEMP}/openengine-${version}.json"
+          status="$(curl --silent --show-error --user-agent "${user_agent}" --output "${response}" --write-out '%{http_code}' "${url}")"
+          case "${status}" in
+            200)
+              checksum=$(jq -er '.version.checksum | select(test("^[0-9a-f]{64}$"))' "${response}")
+              echo "checksum=${checksum}" >> "${GITHUB_OUTPUT}"
+              ;;
+            404)
+              : # First publication
+              ;;
+            *)
+              echo "::error::crates.io returned HTTP ${status}"
+              exit 1
+              ;;
+          esac
+
+      - name: Package the tagged Git commit
+        env:
+          EXISTING_CRATE_CHECKSUM: ${{ steps.registry.outputs.checksum }}
+        run: |
+          ./scripts/package-release.sh
+          version="${GITHUB_REF_NAME#openengine-v}"
+          archive="target/package/openengine-${version}.crate"
+          if [[ -n "$EXISTING_CRATE_CHECKSUM" ]]; then
+            echo "$EXISTING_CRATE_CHECKSUM  $archive" | sha256sum --check
+          fi
+
       - name: Authenticate with crates.io
+        if: steps.registry.outputs.checksum == ''
         id: auth
         uses: rust-lang/crates-io-auth-action@c6f97d42243bad5fab37ca0427f495c86d5b1a18 # v1.0.5
 
       - name: Publish to crates.io
+        if: steps.registry.outputs.checksum == ''
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        run: cargo publish --locked --package openengine
+        run: cargo publish --locked --allow-dirty --package openengine
+
+  schema:
+    concurrency:
+      group: openengine-publish-schema
+      queue: max
+    name: Publish Buf schema
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - name: Check whether Buf publishing is configured
+        id: config
+        env:
+          BUF_TOKEN: ${{ secrets.RELEASE_BUF_TOKEN }}
+        run: |
+          if [[ -n "$BUF_TOKEN" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping Buf publication because RELEASE_BUF_TOKEN is unset."
+          fi
+
+      - name: Check out repository
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.2
+
+      - name: Set up Buf
+        if: steps.config.outputs.enabled == 'true'
+        uses: bufbuild/buf-action@8c6a16e16f12ba20b6470afa9c2ba9b5ba8c97c3 # v1.5.0
+        with:
+          version: "1.72.0"
+          setup_only: true
+
+      - name: Validate schema
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          buf format --diff --exit-code
+          buf lint
+          buf build
+
+      - name: Publish schema or verify the existing release label
+        if: steps.config.outputs.enabled == 'true'
+        id: schema
+        env:
+          BUF_TOKEN: ${{ secrets.RELEASE_BUF_TOKEN }}
+        run: ./scripts/publish-schema.sh "$GITHUB_REF_NAME"
+
+      - name: Update the Buf default label when releasing the tip of main
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          BUF_TOKEN: ${{ secrets.RELEASE_BUF_TOKEN }}
+          BSR_COMMIT: ${{ steps.schema.outputs.bsr_commit }}
+        run: |
+          git fetch --no-tags origin main
+          if [[ $(git rev-parse HEAD) == "$(git rev-parse FETCH_HEAD)" ]]; then
+            buf registry module commit add-label "buf.build/openengine/openengine:$BSR_COMMIT" --label main
+          fi
