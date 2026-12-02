@@ -22,6 +22,6 @@ use openengine::v1::{control_client::ControlClient, inference_client::InferenceC
 The crate contains generated Rust source and a protobuf descriptor set.
 Consumer builds do not run `protoc`.
 
-The packaged `schema-release.json` records the exact Git tag, Git commit, and immutable Buf commit used for this version.
+Source builds, including vendored Git dependencies, use the schema source commit recorded with the bindings. On crates.io, `SCHEMA_RELEASE` is the immutable Buf commit. The packaged `schema-release.json` records the exact Git tag, Git commit, and immutable Buf commit used for this version.
 
 [Release notes](../../../CHANGELOG.md)

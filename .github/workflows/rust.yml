@@ -120,18 +120,19 @@ jobs:
           RUSTDOCFLAGS: "-D warnings"
         run: cargo doc --locked --no-deps --package openengine
 
-      - name: Preview crate publication
+      - name: Check release packaging
         run: |
-          cargo publish --dry-run --locked --package openengine
-          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "openengine") | .version')
-          echo "Release tag: \`openengine-v${version}\` → Buf and crates.io" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: List packaged files
-        run: |
-          files=$(cargo package --locked --package openengine --list)
-          printf '%s\n' "${files}"
-          grep -qx LICENSE <<<"${files}"
-          grep -qx NOTICE <<<"${files}"
+          version=$(cargo metadata --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "openengine") | .version')
+          tag="openengine-v${version}"
+          fixture_id=0123456789abcdef0123456789abcdef
+          ./scripts/package-release.sh "$tag" "$fixture_id"
+          root="openengine-${version}"
+          archive="target/package/${root}.crate"
+          tar -tf "$archive" "$root/LICENSE" "$root/NOTICE"
+          tar -xOf "$archive" "$root/schema-release.json" |
+            jq -e --arg id "$fixture_id" --arg tag "$tag" --arg sha "$(git rev-parse HEAD)" \
+              '.schema_release == $id and .schema_git_tag == $tag and .schema_git_commit == $sha'
+          cargo publish --dry-run --locked --allow-dirty --package openengine
 
   rust-ci:
     name: Rust CI

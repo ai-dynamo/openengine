@@ -18,11 +18,12 @@ while true; do
   page=(--page-token "$next")
 done
 if [[ -z $commit ]]; then
-  labels=(--label "$tag")
-  if [[ $(git rev-parse HEAD) == "$(git rev-parse origin/main)" ]]; then
-    labels+=(--label main)
+  if [[ -n ${EXISTING_CRATE_CHECKSUM:-} ]]; then
+    echo "The crate already exists but Buf has no $tag label. Check the release before retrying." >&2
+    exit 1
   fi
-  buf push --source-control-url "$source_url" "${labels[@]}"
+  # A new label alone gets a new commit, including for a Rust-only patch.
+  buf push --source-control-url "$source_url" --label "$tag"
   commit=$(buf registry module label info "$module:$tag" --format json | jq -er '.commit')
 fi
 buf registry module commit info "$module:$commit" --format json |

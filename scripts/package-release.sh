@@ -6,7 +6,6 @@ set -euo pipefail
 
 tag=${1:?expected a release tag}
 bsr_commit=${2:?expected an immutable BSR commit}
-./scripts/check-release-version.sh "$tag"
 [[ $bsr_commit =~ ^[0-9a-f]{32}$ ]]
 if [[ -n $(git status --porcelain) ]]; then
   echo "Start release packaging from a clean checkout." >&2

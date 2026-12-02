@@ -16,7 +16,7 @@ env:
 
 concurrency:
   group: openengine-release
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   validate:
@@ -26,7 +26,7 @@ jobs:
     outputs:
       bsr_commit: ${{ steps.schema.outputs.bsr_commit }}
       checksum: ${{ steps.package.outputs.checksum }}
-      published: ${{ steps.registry.outputs.published }}
+      registry_checksum: ${{ steps.registry.outputs.checksum }}
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.2
@@ -51,8 +51,11 @@ jobs:
       - name: Check schema metadata
         run: ./scripts/check-schema-release.sh
 
-      - name: Check generated bindings
-        run: ./scripts/check-generated.sh
+      - name: Check bindings against the tagged proto files
+        run: |
+          source_commit=$(jq -er '.schema_git_commit' packages/rust/openengine/schema-release.json)
+          git diff --exit-code "$source_commit" HEAD -- ':(glob)proto/**/*.proto'
+          ./scripts/check-generated.sh
 
       - name: Preview the crate before publication
         run: cargo publish --dry-run --locked --package openengine
@@ -69,26 +72,10 @@ jobs:
           buf lint
           buf build
 
-      - name: Publish schema or verify the existing release label
-        id: schema
-        env:
-          BUF_TOKEN: ${{ secrets.BUF_TOKEN }}
-        run: ./scripts/publish-schema.sh "$GITHUB_REF_NAME"
-
-      - name: Build crate with the published schema identity
-        id: package
-        env:
-          BSR_COMMIT: ${{ steps.schema.outputs.bsr_commit }}
-        run: |
-          ./scripts/package-release.sh "$GITHUB_REF_NAME" "$BSR_COMMIT"
-          version="${GITHUB_REF_NAME#openengine-v}"
-          echo "checksum=$(sha256sum "target/package/openengine-${version}.crate" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-
-      - name: Check for an existing publication
+      - name: Look up the crate version before publishing to Buf
         id: registry
         env:
           VERSION: ${{ github.ref_name }}
-          PACKAGE_CHECKSUM: ${{ steps.package.outputs.checksum }}
         shell: bash
         run: |
           version="${VERSION#openengine-v}"
@@ -98,16 +85,11 @@ jobs:
           status="$(curl --silent --show-error --user-agent "${user_agent}" --output "${response}" --write-out '%{http_code}' "${url}")"
           case "${status}" in
             200)
-              remote_checksum="$(jq --raw-output '.version.checksum' "${response}")"
-              local_checksum="${PACKAGE_CHECKSUM}"
-              if [[ "${local_checksum}" != "${remote_checksum}" ]]; then
-                echo "::error::crates.io already has openengine ${version} with different contents"
-                exit 1
-              fi
-              echo "published=true" >> "${GITHUB_OUTPUT}"
+              checksum=$(jq -er '.version.checksum | select(test("^[0-9a-f]{64}$"))' "${response}")
+              echo "checksum=${checksum}" >> "${GITHUB_OUTPUT}"
               ;;
             404)
-              echo "published=false" >> "${GITHUB_OUTPUT}"
+              : # First publication
               ;;
             *)
               echo "::error::crates.io returned HTTP ${status}"
@@ -115,10 +97,41 @@ jobs:
               ;;
           esac
 
+      - name: Publish schema or verify the existing release label
+        id: schema
+        env:
+          BUF_TOKEN: ${{ secrets.BUF_TOKEN }}
+          EXISTING_CRATE_CHECKSUM: ${{ steps.registry.outputs.checksum }}
+        run: ./scripts/publish-schema.sh "$GITHUB_REF_NAME"
+
+      - name: Build crate with the published schema identity
+        id: package
+        env:
+          BSR_COMMIT: ${{ steps.schema.outputs.bsr_commit }}
+          EXISTING_CRATE_CHECKSUM: ${{ steps.registry.outputs.checksum }}
+        run: |
+          ./scripts/package-release.sh "$GITHUB_REF_NAME" "$BSR_COMMIT"
+          version="${GITHUB_REF_NAME#openengine-v}"
+          archive="target/package/openengine-${version}.crate"
+          if [[ -n "$EXISTING_CRATE_CHECKSUM" ]]; then
+            echo "$EXISTING_CRATE_CHECKSUM  $archive" | sha256sum --check
+          fi
+          echo "checksum=$(sha256sum "$archive" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Update the Buf default label when releasing the tip of main
+        env:
+          BUF_TOKEN: ${{ secrets.BUF_TOKEN }}
+          BSR_COMMIT: ${{ steps.schema.outputs.bsr_commit }}
+        run: |
+          git fetch --no-tags origin main
+          if [[ $(git rev-parse HEAD) == "$(git rev-parse FETCH_HEAD)" ]]; then
+            buf registry module commit add-label "buf.build/openengine/openengine:$BSR_COMMIT" --label main
+          fi
+
   publish:
     name: Publish crate
     needs: validate
-    if: needs.validate.outputs.published != 'true'
+    if: needs.validate.outputs.registry_checksum == ''
     runs-on: ubuntu-latest
     environment: release
     permissions:

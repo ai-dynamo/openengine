@@ -39,7 +39,7 @@ buf build
 buf lint
 ```
 
-Generate bindings from the proto files in your checkout with `./scripts/generate-rust.sh` and commit the generated files alongside schema changes. Run these checks from the clean checkout.
+When updating the Rust bindings, set `schema_git_commit` in `packages/rust/openengine/schema-release.json` to the merged commit containing the schema. Run `./scripts/generate-rust.sh` and commit the pin and generated files together. Run these checks from the clean checkout.
 
 ```bash
 ./scripts/check-generated.sh

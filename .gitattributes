@@ -5,4 +5,3 @@
 /packages/rust/openengine/** text=auto eol=lf
 /packages/rust/openengine/**/*.bin binary
 /NOTICE text eol=lf
-/packages/rust/openengine/schema-release.json export-subst
