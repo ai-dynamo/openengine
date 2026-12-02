@@ -9,7 +9,6 @@ on:
       - main
     paths:
       - "**/*.md"
-      - "packages/rust/openengine/schema-release.json"
       - "scripts/check-release-docs.py"
       - ".markdownlint-cli2.yaml"
       - ".lychee.toml"
@@ -17,7 +16,6 @@ on:
   pull_request:
     paths:
       - "**/*.md"
-      - "packages/rust/openengine/schema-release.json"
       - "scripts/check-release-docs.py"
       - ".markdownlint-cli2.yaml"
       - ".lychee.toml"
@@ -42,9 +40,13 @@ jobs:
       - name: Lint Markdown
         run: npx --yes markdownlint-cli2@0.23.0 "**/*.md"
 
+      - name: Set up Buf
+        uses: bufbuild/buf-action@8c6a16e16f12ba20b6470afa9c2ba9b5ba8c97c3 # v1.5.0
+        with:
+          version: "1.72.0"
+          setup_only: true
+
       - name: Check documented schema releases
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: python3 scripts/check-release-docs.py
 
   links:

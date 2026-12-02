@@ -8,8 +8,8 @@ SPDX-License-Identifier: Apache-2.0
 The `openengine` crate is experimental.
 
 Generated Prost messages and Tonic client/server bindings for the
-[`openengine.v1`](https://github.com/ai-dynamo/openengine/tree/v0.1.0/proto/openengine/v1)
-protocol. Once version 0.1.0 is available on crates.io, add the crate with Cargo.
+[`openengine.v1`](https://buf.build/openengine/openengine)
+protocol. Once the bindings are published, add the crate with Cargo.
 
 ```bash
 cargo add openengine
@@ -21,5 +21,7 @@ use openengine::v1::{control_client::ControlClient, inference_client::InferenceC
 
 The crate contains generated Rust source and a protobuf descriptor set.
 Consumer builds do not run `protoc`.
+
+The packaged `schema-release.json` records the exact Git tag, Git commit, and immutable Buf commit used for this version.
 
 [Release notes](../../../CHANGELOG.md)

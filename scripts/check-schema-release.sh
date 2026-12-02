@@ -5,53 +5,14 @@
 set -euo pipefail
 
 if (( $# > 1 )); then
-  echo "usage: $0 [--verify-registry]" >&2
-  exit 2
-fi
-if (( $# == 1 )) && [[ $1 != "--verify-registry" ]]; then
-  echo "usage: $0 [--verify-registry]" >&2
+  echo "usage: $0 [immutable-bsr-commit]" >&2
   exit 2
 fi
 
 repository=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 manifest="${repository}/packages/rust/openengine/schema-release.json"
-
-crate_version=$(jq --exit-status --raw-output '.crate_version' "${manifest}")
-schema_revision=$(jq --exit-status --raw-output '.schema_revision' "${manifest}")
-schema_release=$(jq --exit-status --raw-output '.schema_release' "${manifest}")
-schema_tag=$(jq --exit-status --raw-output '.schema_git_tag' "${manifest}")
-schema_commit=$(jq --exit-status --raw-output '.schema_git_commit' "${manifest}")
-
-workspace_version=$(
-  cargo metadata \
-    --manifest-path "${repository}/Cargo.toml" \
-    --no-deps \
-    --format-version 1 \
-    | jq --raw-output '.packages[] | select(.name == "openengine") | .version'
-)
-
-if [[ -z ${workspace_version} || ${workspace_version} != "${crate_version}" ]]; then
-  echo "schema release manifest: ${crate_version}" >&2
-  echo "Rust crate: ${workspace_version:-not found}" >&2
-  exit 1
-fi
-
-if ! git -C "${repository}" cat-file -e "${schema_commit}^{commit}"; then
-  echo "Schema Git commit is unavailable: ${schema_commit}" >&2
-  echo "Fetch the repository history and tags before running this check." >&2
-  exit 1
-fi
-
-if ! tag_object=$(git -C "${repository}" show-ref --verify --hash "refs/tags/${schema_tag}"); then
-  echo "Schema Git tag not found: ${schema_tag}. Fetch the schema release tag." >&2
-  exit 1
-fi
-tag_commit=$(git -C "${repository}" rev-parse --verify "${tag_object}^{commit}")
-if [[ ${tag_commit} != "${schema_commit}" ]]; then
-  echo "Schema Git tag ${schema_tag}: ${tag_commit}" >&2
-  echo "Schema Git commit: ${schema_commit}" >&2
-  exit 1
-fi
+schema_revision=$(jq -er '.schema_revision | numbers | select(. >= 1 and . <= 4294967295 and . == floor)' "$manifest")
+schema_commit=$(git -C "$repository" rev-parse HEAD)
 
 check_revision() {
   local source=$1 declaration
@@ -62,9 +23,14 @@ check_revision() {
   fi
 }
 
-git -C "${repository}" show "${schema_commit}:proto/buf.md" | check_revision "${schema_tag}:proto/buf.md"
+check_revision "proto/buf.md" < "${repository}/proto/buf.md"
 
-if [[ ${1:-} == "--verify-registry" ]]; then
+if (( $# )); then
+  schema_release=$1
+  if [[ ! $schema_release =~ ^[0-9a-f]{32}$ ]]; then
+    echo "Expected an immutable BSR commit, got: $schema_release" >&2
+    exit 1
+  fi
   archive=$(mktemp)
   local_protos="${archive}.local"
   published_protos="${archive}.published"
@@ -106,4 +72,4 @@ if [[ ${1:-} == "--verify-registry" ]]; then
   done < "${local_protos}"
 fi
 
-echo "OpenEngine crate metadata matches ${schema_tag} (${schema_commit})."
+echo "Verified OpenEngine schema revision ${schema_revision}."

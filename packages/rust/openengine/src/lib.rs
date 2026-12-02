@@ -7,7 +7,7 @@
 // otherwise interprets as HTML tags.
 #![allow(rustdoc::invalid_html_tags)]
 
-include!("generated/schema.rs");
+include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 
 /// Serialized descriptors for the complete `openengine.v1` package.
 pub const FILE_DESCRIPTOR_SET: &[u8] = include_bytes!("generated/openengine_descriptor.bin");

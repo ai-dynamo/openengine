@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 This directory is the canonical `openengine.v1` wire contract. All proto files
 share the same package and together define the API.
 
-The current contract is schema revision 1 and remains compatible with clients at revision 1. The [OpenEngine v0.1.0 release notes](https://github.com/ai-dynamo/openengine/releases/tag/v0.1.0) record its immutable BSR commit. Published servers advertise that commit in `ServerInfo.schema_release`. Unpublished builds may use a source commit.
+The current contract is schema revision 1 and remains compatible with clients at revision 1. Look up the release tag in the [Buf Schema Registry](https://buf.build/openengine/openengine) for its immutable BSR commit. Published servers advertise that commit in `ServerInfo.schema_release`. Unpublished builds may use a source commit.
 
 | File | Area |
 | --- | --- |

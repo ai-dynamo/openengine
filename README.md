@@ -13,7 +13,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <p align="center">
   <a href="https://github.com/ai-dynamo/openengine/actions/workflows/buf.yml"><img alt="Buf CI" src="https://github.com/ai-dynamo/openengine/actions/workflows/buf.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/ai-dynamo/openengine/releases/tag/v0.1.0"><img alt="Release: v0.1.0" src="https://img.shields.io/badge/release-v0.1.0-d63384"></a>
+  <a href="https://github.com/ai-dynamo/openengine/tags">Release tags</a>
   <a href="LICENSE"><img alt="Apache 2.0 License" src="https://img.shields.io/github/license/ai-dynamo/openengine?color=blue"></a>
   <a href="#project-status"><img alt="Status: Experimental" src="https://img.shields.io/badge/status-experimental-f59e0b"></a>
   <a href="https://protobuf.dev/"><img alt="Schema: Protocol Buffers" src="https://img.shields.io/badge/schema-Protobuf-6f42c1"></a>
@@ -23,14 +23,14 @@ SPDX-License-Identifier: Apache-2.0
   <a href="docs/motivation.md">Why OpenEngine?</a>
   · <a href="docs/api.md">API reference</a>
   · <a href="proto/openengine/v1/">Canonical schema</a>
-  · <a href="#release-v010">Release v0.1.0</a>
+  · <a href="#release-identifiers">Release identifiers</a>
   · <a href="#consume-from-buf">Consume from Buf</a>
   · <a href="#rust-crate">Rust crate</a>
   · <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
 > [!IMPORTANT]
-> OpenEngine v0.1.0 is the first experimental release. The contract is being refined before its first engine implementations and may make direct breaking changes while it remains at schema revision `1`.
+> OpenEngine is experimental. The contract is being refined before its first engine implementations and may make direct breaking changes while it remains at schema revision `1`.
 
 ## Table of contents
 
@@ -39,7 +39,7 @@ SPDX-License-Identifier: Apache-2.0
 - [Architecture](#architecture)
 - [Capabilities](#capabilities)
 - [Getting started](#getting-started)
-- [Release v0.1.0](#release-v010)
+- [Release identifiers](#release-identifiers)
 - [Consume from Buf](#consume-from-buf)
 - [Rust crate](#rust-crate)
 - [Project status](#project-status)
@@ -136,29 +136,29 @@ buf lint
 Markdown lint and link checks run in GitHub Actions for relevant pull requests.
 Run the Buf checks locally before opening a protocol change.
 
-## Release v0.1.0
+## Release identifiers
 
-[OpenEngine v0.1.0](https://github.com/ai-dynamo/openengine/releases/tag/v0.1.0) is available as a signed Git tag and an immutable Buf Schema Registry module commit.
+Starting with 0.2.1, each release uses one signed Git tag, `openengine-vX.Y.Z`, for the Buf schema and Rust crate. Both artifacts come from the tagged commit. Earlier schema-only releases used `vX.Y.Z`. The table shows a published schema pin you can use today.
 
 | Artifact | Release identifier |
 | --- | --- |
 | Protobuf package | `openengine.v1` |
 | Schema revision | `1` |
-| Git tag | [`v0.1.0`](https://github.com/ai-dynamo/openengine/tree/v0.1.0) |
-| Git commit | [`b5f2bd93721f7b888d3e2440679e0ae7012939d1`](https://github.com/ai-dynamo/openengine/commit/b5f2bd93721f7b888d3e2440679e0ae7012939d1) |
+| Git tag | [`v0.2.0`](https://github.com/ai-dynamo/openengine/tree/v0.2.0) |
+| Git commit | [`475dcf2e332c4f9975dcdf7f65838cbabd5acc31`](https://github.com/ai-dynamo/openengine/commit/475dcf2e332c4f9975dcdf7f65838cbabd5acc31) |
 | BSR module | [`buf.build/openengine/openengine`](https://buf.build/openengine/openengine) |
-| Immutable BSR commit | `768a93c7b44e40f28c692ad0b471a8f2` |
+| Immutable BSR commit | `b7001e32713d4b8abc70d49dd1be6113` |
 
-Use the immutable BSR commit as the dependency identifier. The `v0.1.0` and `main` BSR labels identify the same published content but are intended for discovery rather than production pinning.
+Use the immutable BSR commit as the dependency identifier. Resolve other release labels with `buf registry module label info buf.build/openengine/openengine:<tag>`.
 
 ## Consume from Buf
 
 OpenEngine is distributed as the [`buf.build/openengine/openengine`](https://buf.build/openengine/openengine) module. Consumers can use [BSR-generated SDKs](https://buf.build/docs/bsr/generated-sdks/) or generate bindings with their own version-pinned plugins. The Rust bindings are described below.
 
-Generate bindings for v0.1.0 from the immutable module input with the consumer's language-specific `buf.gen.yaml`:
+Generate bindings for v0.2.0 from the immutable module input with the consumer's language-specific `buf.gen.yaml`:
 
 ```bash
-buf generate buf.build/openengine/openengine:768a93c7b44e40f28c692ad0b471a8f2
+buf generate buf.build/openengine/openengine:b7001e32713d4b8abc70d49dd1be6113
 ```
 
 Consumers that import OpenEngine from their own Protobuf module may instead declare it in `buf.yaml`; commit the resulting `buf.lock` so builds resolve the same content. Keep generator plugins version-pinned in `buf.gen.yaml`.
@@ -172,7 +172,7 @@ See [`RELEASING.md`](RELEASING.md) for BSR publication.
 
 ## Rust crate
 
-The `openengine` crate provides generated Prost messages and Tonic client/server bindings for `openengine.v1`. Once version 0.1.0 is available on crates.io, add it to your project with Cargo.
+The `openengine` crate provides generated Prost messages and Tonic client/server bindings for `openengine.v1`. Once the bindings are published, add it to your project with Cargo.
 
 ```bash
 cargo add openengine
@@ -188,7 +188,7 @@ The crate contains checked-in generated source and a complete protobuf descripto
 
 ## Project status
 
-OpenEngine v0.1.0 is an experimental, pre-adoption release. The current focus is making the contract coherent across inference engines before implementations depend on it. Expect direct schema refinement during this phase.
+OpenEngine is experimental. The current focus is making the contract coherent across inference engines before implementations depend on it. Expect direct schema refinement during this phase.
 
 The intended adoption path is incremental:
 

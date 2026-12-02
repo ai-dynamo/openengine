@@ -32,6 +32,10 @@ jobs:
         with:
           filters: |
             rust:
+              - 'proto/**'
+              - 'buf.yaml'
+              - 'scripts/package-release.sh'
+              - 'scripts/publish-schema.sh'
               - 'packages/rust/**'
               - 'tools/rust-codegen/**'
               - 'scripts/check-generated.sh'
@@ -116,8 +120,11 @@ jobs:
           RUSTDOCFLAGS: "-D warnings"
         run: cargo doc --locked --no-deps --package openengine
 
-      - name: Build publishable crate
-        run: cargo package --locked --package openengine
+      - name: Preview crate publication
+        run: |
+          cargo publish --dry-run --locked --package openengine
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "openengine") | .version')
+          echo "Release tag: \`openengine-v${version}\` → Buf and crates.io" >> "$GITHUB_STEP_SUMMARY"
 
       - name: List packaged files
         run: |

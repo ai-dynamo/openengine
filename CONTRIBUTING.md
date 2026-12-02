@@ -39,7 +39,7 @@ buf build
 buf lint
 ```
 
-The Rust crate uses the Git commit recorded in `packages/rust/openengine/schema-release.json`. When adopting a published schema, fetch its commit and tag, update the manifest, run `./scripts/generate-rust.sh`, and commit the generated files. Run the following checks from the clean checkout.
+Generate bindings from the proto files in your checkout with `./scripts/generate-rust.sh` and commit the generated files alongside schema changes. Run these checks from the clean checkout.
 
 ```bash
 ./scripts/check-generated.sh
