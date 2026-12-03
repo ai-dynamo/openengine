@@ -1,3 +1,9 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 exclude = ["^mailto:"]
 exclude_all_private = true
 exclude_loopback = true
+
+# Check files on main without depending on GitHub's HTML renderer.
+remap = ['^https://github\.com/ai-dynamo/openengine/blob/main/([^?#]+)$ https://raw.githubusercontent.com/ai-dynamo/openengine/main/$1']

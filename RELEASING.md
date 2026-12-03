@@ -5,61 +5,33 @@ SPDX-License-Identifier: Apache-2.0
 
 # Releasing OpenEngine
 
-OpenEngine publishes its Protobuf schema as `buf.build/openengine/openengine`. The project does not currently maintain first-party language packages. Consumers may use BSR-generated SDKs or generate bindings with their own version-pinned plugins from an immutable BSR module commit.
+Merging a reviewed workspace version increase into `main` starts the release. The signed Git tag identifies the merge commit used for the Rust crate and for optional Buf publication.
 
-## Prepare a release
+## Prepare the release
 
-1. Confirm the schema revision documented in `proto/openengine/v1/README.md` and `docs/api.md`. The first valid revision is `1`; zero is invalid.
-2. Describe the changes since the previous release in `README.md` and `proto/openengine/v1/README.md`. The registry stores `proto/buf.md` with each immutable module commit, so its installation instructions should point readers to the notes for their chosen release.
-3. Validate the schema:
+Fetch `origin/main` and start a release branch from the merged schema. The preparation command and release CI check that the selected schema commit is in the history of `origin/main`.
 
-   ```bash
-   buf format --diff --exit-code
-   buf lint
-   buf build
-   buf breaking --against '.git#ref=b5f2bd93721f7b888d3e2440679e0ae7012939d1'
-   ```
+```bash
+./scripts/prepare-release.py 0.2.2
+```
 
-   Fetch the full repository history and tags before checking compatibility. The command above and the Buf Push workflow use the published v0.1.0 commit as their baseline; advance both after publication. Fix compatibility failures without relaxing the deletion rules. Generate bindings with a representative consumer configuration and check the resulting imports. For comment-only schema edits, compare descriptors generated without source information before and after the change.
-
-4. Open and merge the release-preparation pull request, then confirm the release commit is on `main` and all required checks passed.
-5. Fetch `main` and check out the exact release commit. Release tags pointing outside `main` are rejected by the `Buf Push` workflow.
+Add the release notes to [CHANGELOG.md](CHANGELOG.md), review the diff, and obtain release clearance before merging the PR. The command updates the workspace version, lockfile and generated bindings. It reuses the existing source pin when the proto files and wire revision still match.
 
 ## Publish
 
-Set `VERSION` to the chosen tag (in `vMAJOR.MINOR.PATCH` format), then create and push the signed tag from the release commit.
+The [tag workflow](.github/workflows/release-tag.yml) signs `openengine-vX.Y.Z` with its GitHub Actions identity using Sigstore. An ordinary merge with the same version skips tagging. The workflow starts [publication](.github/workflows/rust-release.yml) on the signed tag.
 
-```bash
-: "${VERSION:?Set VERSION to the release tag}"
-git tag --sign "${VERSION}" -m "OpenEngine ${VERSION}"
-git push origin "${VERSION}"
-```
+GitHub Actions verifies the tag signer, version and ancestry. Two independent jobs then use the GitHub `release` environment. Its reviewer settings apply to both jobs.
 
-The tag triggers the `Buf Push` workflow, which verifies that the tagged commit is on `main`, validates the schema, and publishes it to the BSR module. The Buf action derives labels from remote Git refs: the tag supplies the release label, and `main` is also applied when it still points to the exact release commit. Do not advance `main` until the publish workflow completes.
+- **crates.io.** CI generates the bindings from the tagged source, embeds the full Git commit as `SCHEMA_RELEASE`, and publishes through Trusted Publishing. If that crate version already exists, the workflow verifies its checksum.
+- **Buf.** Set `RELEASE_BUF_TOKEN` in the `release` environment to enable schema publication. Without the token, the job logs a notice and skips its registry steps. When configured, it checks compatibility against the published schema baseline, validates the schema, publishes or verifies the versioned label, and updates the Buf default label if the tag still points to the tip of Git `main`.
 
-Maintainers may also run the workflow manually from `main`. A manual publication is immutable but does not replace a tagged release.
+The crate can publish even when the Buf token is missing or the Buf registry is unavailable. When migrating the Buf credential, retire the repository-level `BUF_TOKEN` after the previous workflow is retired.
 
-## Verify
+## Verify or retry
 
-1. Confirm the `Buf Push` workflow succeeded and record the immutable BSR module commit printed by the workflow.
-2. Confirm the release and default labels are present:
+Compare the crate’s `schema-release.json` with `git rev-parse "openengine-vX.Y.Z^{commit}"`. The crate’s `SCHEMA_RELEASE` is the same Git SHA. Release notes live in the tagged changelog.
 
-   ```bash
-   buf registry module label list buf.build/openengine/openengine
-   buf registry module commit list buf.build/openengine/openengine:${VERSION}
-   ```
+For a failed job, choose **Re-run failed jobs** in Actions. To publish to Buf later after adding its token, dispatch the release workflow on the original tag. A retry checks the crate archive checksum and verifies the Buf label’s source link and schema bytes before reusing existing publications. If signing or dispatch failed, rerun the tag workflow for the original merge.
 
-3. Set `OPENENGINE_BSR_COMMIT` to the commit recorded in step 1, then build it:
-
-   ```bash
-   buf build buf.build/openengine/openengine:${OPENENGINE_BSR_COMMIT}
-   ```
-
-4. Inspect the BSR module landing page, generated schema documentation, source backlink, and Apache-2.0 license.
-5. Generate bindings from the immutable commit with at least one representative consumer configuration.
-6. Create the GitHub release for the signed tag. Record the Git commit, immutable BSR module commit, schema revision, compatibility status, and links to the BSR module and schema in the release notes. Describe multimodal and other optional feature support per engine.
-7. Update downstream consumers to pin the immutable BSR module commit directly or through `buf.lock`. Engine implementations advertise that commit in `ServerInfo.schema_release`.
-8. Update the release badge, status, artifact table, and binding generation example in `README.md` on `main` with the published version and its immutable BSR commit.
-9. Advance `breaking_against` in the Buf Push workflow and the documented local compatibility command to the newly published Git commit. Keep published tags and BSR commits immutable.
-
-Consumers may use release labels for discovery, but must not use a moving label as their production dependency.
+After publishing a new Buf schema, update the baseline in the **Validate schema** step of the Buf publication job to the Git commit used for that release.

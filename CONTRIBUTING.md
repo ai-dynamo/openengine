@@ -22,12 +22,33 @@ the API design, and pull requests.
 
 The wire contract is defined in `proto/openengine/v1/`. Changes to `openengine.v1` must preserve existing fields, field numbers, names, types, enum values, messages, RPCs, and generated module locations. Additions must be compatible. Breaking changes require a separately reviewed, versioned migration. Open an issue to discuss protocol changes before sending a PR.
 
-CI checks compatibility against the pull-request base or previous pushed commit using the full Buf `FILE` rules. Publication also checks the immutable release baseline in the Buf Push workflow. Advance that baseline after each release to protect the newly published additions. Run compatibility checks alongside format, lint, and build checks. Keep the [quickstart](docs/QUICKSTART.md) focused on ordinary use, and update the [API reference](docs/api.md) with each schema change.
+CI checks compatibility against the pull-request base or previous pushed commit using the full Buf `FILE` rules. Publication also checks the immutable release baseline in the [Buf publication job](.github/workflows/rust-release.yml). Advance that baseline after each release to protect the newly published additions. Run compatibility checks alongside format, lint, and build checks. Keep the [quickstart](docs/QUICKSTART.md) focused on ordinary use, and update the [API reference](docs/api.md) with each schema change.
 
 - **Bugs / feedback / design questions**: open a [GitHub issue](https://github.com/ai-dynamo/openengine/issues).
 - **Pull requests**: open against `main`. Keep changes focused (one logical change per PR).
 
-## Signing Your Work
+## Development checks
+
+Run Buf when editing the schema under `proto/openengine/v1/`.
+
+```bash
+buf build
+buf lint
+```
+
+When the wire revision changes, update its declaration in [the Buf module document](proto/buf.md) with the protocol change. After merge, run `./scripts/generate-rust.sh --refresh` to adopt that schema in the Rust bindings. Release preparation runs this for you. Run these checks from a clean checkout.
+
+```bash
+./scripts/check-generated.sh
+
+cargo check --locked --workspace --all-targets
+cargo test --locked --package openengine
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo doc --locked --no-deps --package openengine
+cargo package --locked --package openengine
+```
+
+## Signing your work
 
 We require that all contributors "sign off" on their commits. This certifies that
 you wrote the contribution, or otherwise have the right to submit it under the

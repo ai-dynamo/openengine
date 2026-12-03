@@ -7,11 +7,14 @@ SPDX-License-Identifier: Apache-2.0
 
 OpenEngine is a vendor-neutral gRPC protocol for coordinating inference engines and distributed frameworks. It keeps engine execution native while providing one typed runtime contract for inference, discovery, lifecycle, load, LoRA, and disaggregated KV-cache coordination.
 
+> [!IMPORTANT]
+> OpenEngine is experimental. Changes to `openengine.v1` must preserve compatibility for existing consumers.
+
 ## Consume the schema
 
-The module is `buf.build/openengine/openengine`. Consumers can use [BSR-generated SDKs](https://buf.build/docs/bsr/generated-sdks/) or generate bindings with their own version-pinned plugins. OpenEngine does not currently maintain first-party language packages.
+The canonical module is `buf.build/openengine/openengine`. Consumers can use [BSR-generated SDKs](https://buf.build/docs/bsr/generated-sdks/) or generate bindings with their own version-pinned plugins. The repository also contains Rust bindings for the published schema.
 
-Choose your version from the [OpenEngine releases](https://github.com/ai-dynamo/openengine/releases). Set `OPENENGINE_BSR_COMMIT` to the immutable BSR module commit listed in that release's notes, then generate bindings with your `buf.gen.yaml`.
+Generate bindings from the immutable BSR commit returned by `buf registry module label info buf.build/openengine/openengine:<tag>`:
 
 ```bash
 buf generate buf.build/openengine/openengine:${OPENENGINE_BSR_COMMIT}
@@ -19,11 +22,12 @@ buf generate buf.build/openengine/openengine:${OPENENGINE_BSR_COMMIT}
 
 If you declare OpenEngine as a Protobuf dependency, pin the module commit, commit the resulting `buf.lock`, and pin generator plugin versions in `buf.gen.yaml`.
 
-Servers implementing this contract advertise `schema_revision = 1`, `minimum_client_revision = 1`, and the immutable BSR module commit in `ServerInfo.schema_release`.
+Servers implementing this contract advertise `schema_revision = 1`, `minimum_client_revision = 1`, and the tagged OpenEngine Git commit in `ServerInfo.schema_release` starting with 0.2.1. Older servers can report a Buf module commit.
 
 ## Resources
 
-- [Schema source](https://github.com/ai-dynamo/openengine/tree/main/proto/openengine/v1)
+- [Canonical source](https://github.com/ai-dynamo/openengine/tree/main/proto/openengine/v1)
+- [OpenEngine release tags](https://github.com/ai-dynamo/openengine/tags)
 - [API reference](https://github.com/ai-dynamo/openengine/blob/main/docs/api.md)
 - [Motivation and adoption model](https://github.com/ai-dynamo/openengine/blob/main/docs/motivation.md)
 - [Release process](https://github.com/ai-dynamo/openengine/blob/main/RELEASING.md)

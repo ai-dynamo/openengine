@@ -15,6 +15,7 @@ enum EngineRole {
   ENGINE_ROLE_AGGREGATED = 1;
   ENGINE_ROLE_PREFILL = 2;
   ENGINE_ROLE_DECODE = 3;
+  ENGINE_ROLE_ENCODER = 4;
 }
 
 message GetServerInfoRequest {}
@@ -31,7 +32,7 @@ message ServerInfo {
   KvConnectorInfo kv_connector = 7;
   uint32 schema_revision = 8; // Contract revision implemented; zero is invalid.
   uint32 minimum_client_revision = 9; // Oldest compatible contract revision.
-  // Immutable BSR module commit; unpublished builds may use a source commit.
+  // Full OpenEngine Git commit for this schema. Older releases used a Buf module commit.
   string schema_release = 10;
   DeploymentCapacity capacity = 11; // Configured capacity for this deployed server.
 
