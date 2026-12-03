@@ -106,7 +106,7 @@ The schema files are grouped by domain under [`proto/openengine/v1/`](proto/open
 | Token information     | Prompt and output logprobs, ranks, candidate-token selection, per-token records, and streamed text deltas         |
 | Discovery             | Server identity, deployment capacity, model limits, topology, parsers, and inference capabilities                 |
 | Lifecycle             | Health checks, targeted or global abort, and shutdown guarded by engine instance ID                               |
-| Disaggregated serving | Encoder and prefill/decode roles, media-output references, KV handoff, connector discovery, and cache controls  |
+| Disaggregated serving | Encoder and prefill/decode roles, media-output references, KV handoff, and connector discovery                    |
 | KV-aware routing      | Typed KV event streams plus discovery of engine-native event sources                                              |
 | Model extensions      | Multimodal inputs and LoRA adapter lifecycle                                                                      |
 | Observability         | Point-in-time load snapshots                                                                                      |
