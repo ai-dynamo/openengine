@@ -774,7 +774,7 @@ pub struct ServerInfo {
     /// Oldest compatible contract revision.
     #[prost(uint32, tag = "9")]
     pub minimum_client_revision: u32,
-    /// Immutable BSR module commit; unpublished builds may use a source commit.
+    /// Full OpenEngine Git commit for this schema. Older releases used a Buf module commit.
     #[prost(string, tag = "10")]
     pub schema_release: ::prost::alloc::string::String,
     /// Configured capacity for this deployed server.
