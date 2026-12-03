@@ -48,6 +48,7 @@ jobs:
               - 'scripts/generate-rust.sh'
               - 'Cargo.toml'
               - 'Cargo.lock'
+              - 'LICENSE'
               - 'NOTICE'
               - '.gitattributes'
               - '.github/workflows/rust.yml'

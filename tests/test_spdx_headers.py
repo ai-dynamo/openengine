@@ -50,6 +50,15 @@ class SpdxHeaderTests(unittest.TestCase):
             (root / "example.py").write_text(HASH_HEADER, encoding="utf-8")
             self.assertEqual(CHECKER.validate_file(root, Path("example.py")), [])
 
+    def test_license_opens_with_nvidia_copyright(self) -> None:
+        """The root LICENSE keeps the NVIDIA copyright line above the Apache text."""
+        lines = (ROOT / "LICENSE").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(
+            lines[0],
+            "Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.",
+        )
+        self.assertEqual(lines[2].strip(), "Apache License")
+
     def test_notice_uses_hash_header(self) -> None:
         """NOTICE files at any depth take the hash-comment header."""
         with tempfile.TemporaryDirectory() as directory:

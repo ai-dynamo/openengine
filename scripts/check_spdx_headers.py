@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Iterable, Sequence
 
 
-# Standard license text is preserved verbatim. No source files are exempt.
+# License texts take no SPDX header; LICENSE adds only the NVIDIA copyright line. No source files are exempt.
 EXEMPT_PATHS = {Path("LICENSE"), Path("LICENSES/CC-BY-4.0.txt")}
 # Exact non-commentable/generated assets use REUSE-compatible .license sidecars.
 SIDECAR_PATHS = {
