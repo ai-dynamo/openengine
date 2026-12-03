@@ -25,7 +25,7 @@ The exact paths below use adjacent, tracked `.license` files containing the two 
 - `packages/rust/openengine/schema-release.json`: JSON schema metadata.
 - `packages/rust/openengine/src/generated/openengine_descriptor.bin`: generated binary descriptor.
 
-The canonical `LICENSE` and `LICENSES/CC-BY-4.0.txt` are standard license texts and remain unmodified by header insertion. They are the only header exemptions.
+The canonical `LICENSE` and `LICENSES/CC-BY-4.0.txt` are standard license texts and get no SPDX header. They are the only header exemptions. `LICENSE` opens with the NVIDIA copyright line, as the license policy template requires, followed by the unmodified Apache License text.
 
 ## Third-party attribution
 
