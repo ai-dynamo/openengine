@@ -7,6 +7,12 @@ SPDX-License-Identifier: Apache-2.0
 
 All notable changes to the generated OpenEngine Rust crate are documented here.
 
+## 0.2.2
+
+### Changed
+
+- The packaged `LICENSE` opens with the NVIDIA copyright line. No API or dependency changes from 0.2.1, which was tagged but not published.
+
 ## 0.2.1
 
 ### Added
