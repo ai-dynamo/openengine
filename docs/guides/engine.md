@@ -12,10 +12,11 @@ adapter: a gRPC server in the engine process that maps OpenEngine messages to
 the engine's existing request path. The engine keeps its scheduler, its
 launch path, and its native APIs.
 
-Read [Concepts](../concepts.md) first. Each checklist item links to the
-reference page that states the rule. For a minimal runnable server, see the
-toy engine in [Getting started](../getting-started.md#3-run-a-toy-engine). It
-skips most of this checklist.
+The checklists assume that you have read [Concepts](../concepts.md), and each
+group ends with the reference pages that state its rules. For a minimal
+runnable server, see the toy engine in
+[Getting started](../getting-started.md#3-run-a-toy-engine); it skips most of
+what is listed here.
 
 ## Adopt in stages
 
@@ -147,19 +148,6 @@ the client side.
 An engine that implements `Encode` must also implement
 `ReleaseEncodedMedia`. Read the ownership and settlement rules on the
 encoding page before you start.
-
-## Common mistakes
-
-| Mistake | Rule |
-| --- | --- |
-| `TokenOutput.text` holds all text so far | Each event carries new text only. |
-| `usage` is set on every event | Only the final response carries usage. |
-| The stream ends with a non-OK status after `EngineError` | After acceptance, an application failure ends with gRPC `OK`. |
-| An event follows `EngineError` | Nothing follows a terminal `EngineError`. |
-| `output_index` is omitted for index zero | Output-scoped events always carry the index. |
-| Unknown values are reported as zero | An unreported value is an absent field. |
-| A KV event source reports `0.0.0.0` | `endpoint_addr` must be a routable address. |
-| `Shutdown` runs for the wrong `instance_id` | A mismatch returns `FAILED_PRECONDITION` and changes nothing. |
 
 ## Extend without a schema change
 

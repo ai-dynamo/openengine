@@ -8,25 +8,21 @@ SPDX-License-Identifier: Apache-2.0
 [Documentation](../README.md) / Guides / Disaggregated serving
 
 In disaggregated serving, separate engines run the phases of one request. A
-prefill engine processes the prompt and builds KV state. A decode engine
-attaches to that state and generates tokens. An optional encoder engine
+prefill engine processes the prompt and builds KV state, a decode engine
+attaches to that state and generates tokens, and an optional encoder engine
 prepares media inputs first.
+[Concepts](../concepts.md#engine-roles-and-topologies) shows the topologies.
 
-OpenEngine makes the handoffs between these engines explicit. The engines
-still own the transfers. This guide shows each flow from the side of the
-client or framework that coordinates the engines.
+OpenEngine makes the handoffs between these engines explicit, but the engines
+still own the transfers. The client or framework selects the engines, sends
+the request to each one in order, and forwards each handoff reference
+unchanged. The engines validate that each request fits their role, move KV
+state and media outputs between themselves, and own the lifetime and cleanup
+of that state, which includes settling a transfer before they free its
+memory. The client frees nothing itself, except that it must release an
+encoded-media reference that it cannot deliver.
 
-Read [Concepts](../concepts.md#engine-roles-and-topologies) for the four
-topologies.
-
-## What the client does and what the engines do
-
-| The client or framework | The engines |
-| --- | --- |
-| Selects a prefill engine and a decode engine | Validate that each request fits the engine role |
-| Sends the request to each engine in order | Move KV state and media outputs between themselves |
-| Forwards each handoff reference unchanged | Own the lifetime and cleanup of that state |
-| Releases an encoded-media reference that it cannot deliver | Settle a transfer before they free its memory |
+This guide shows each flow from the side of the client or framework.
 
 ## Split prefill and decode
 
@@ -41,20 +37,21 @@ topologies.
    request for the decode engine.
 4. Read tokens from the decode engine as you do for an aggregated engine.
 
-Remember these rules:
+Forward the `KvSessionRef` unchanged, including `attributes_struct`, which
+holds engine-specific transfer and rendezvous data. `KvSessionRef.dp_rank` is
+the authoritative KV affinity. The `openengine-target-dp-rank` metadata key
+is only a routing instruction, and if both reach the engine and disagree, the
+engine returns `INVALID_ARGUMENT`.
 
-| Rule | Why |
-| --- | --- |
-| Forward the `KvSessionRef` unchanged, including `attributes_struct`. | It holds engine-specific transfer and rendezvous data. |
-| `KvSessionRef.dp_rank` is the authoritative KV affinity. | The `openengine-target-dp-rank` metadata key is only a routing instruction. If both reach the engine and disagree, the engine returns `INVALID_ARGUMENT`. |
-| An accepted prefill that fails ends with one `EngineError`. A rejected prefill returns a non-OK gRPC status. | In both cases, there is no KV session to hand to the decode engine. |
-| The engines own the KV session lifetime. | The client does not free KV state. |
+A prefill that fails leaves no KV session to hand to the decode engine. An
+accepted prefill that fails ends with one `EngineError`, and a rejected
+prefill returns a non-OK gRPC status. The engines own the KV session
+lifetime, so the client does not free KV state. To cancel, call
+`Control.Abort` with the `request_id` or the `kv_session` at the engine that
+serves the work.
 
-To cancel, call `Control.Abort` with the `request_id` or the `kv_session` at
-the engine that serves the work.
-
-Reference: [KV session handoff](../api/kv.md#kv-session-handoff),
-[Abort](../api/lifecycle.md#abort).
+[KV session handoff](../api/kv.md#kv-session-handoff) and
+[Abort](../api/lifecycle.md#abort) have the rules.
 
 ## Route with KV events
 
@@ -67,9 +64,8 @@ events in two ways.
 Prefer `SubscribeKvEvents` when the engine serves it. Each batch has a
 sequence number, a timestamp, and a data-parallel rank. If the subscription
 fails after acceptance, the final response carries an `EngineError`, and the
-stream closes with gRPC `OK`.
-
-Reference: [KV connector and KV events](../api/kv.md#kv-connector-and-kv-events).
+stream closes with gRPC `OK`. See
+[KV connector and KV events](../api/kv.md#kv-connector-and-kv-events).
 
 ## Add a separate encoder
 
@@ -89,32 +85,21 @@ combined worker, which consumes the reference and returns tokens.
    the same context.
 3. Continue with the prefill and decode flow.
 
-The client has four duties after it learns a reference:
+After the client learns a reference, it must deliver the reference or release
+it. If delivery to the consumer fails or is uncertain, call
+`ReleaseEncodedMedia` at the original producer; release is safe even when it
+races a claim. A reference admits one claim, so after you submit a consuming
+request, do not retry an uncertain outcome with the same reference. Encode
+again. `encoded_media` and `kv.session` are mutually exclusive in one
+request. If the encoder fails, stop, and do not forward partially prepared
+media inputs to the next engine.
 
-| Duty | Detail |
-| --- | --- |
-| Deliver it or release it | If delivery to the consumer fails or is uncertain, call `ReleaseEncodedMedia` at the original producer. Release is safe even when it races a claim. |
-| Never reuse it | A reference admits one claim. After you submit a consuming request, do not retry an uncertain outcome with the same reference. Encode again. |
-| Keep the two handoffs apart | `encoded_media` and `kv.session` are mutually exclusive in one request. |
-| Stop on an encoder failure | Do not forward partially prepared media inputs to the next engine. |
+Before you deploy, test the exact encoder and consumer combination, and pin
+the engine builds by `schema_release`. An older `Generate` handler can ignore
+the `encoded_media` field, so a working `Generate` call does not prove
+support. Encoding and KV handoff are also separate operations, so validate
+that the backend supports them together for E/P/D.
 
-Check two compatibility points before you deploy:
-
-- Test the exact encoder and consumer combination, and pin the engine builds
-  by `schema_release`. An older `Generate` handler can ignore the
-  `encoded_media` field, so a working `Generate` call does not prove support.
-- Encoding and KV handoff are separate operations. Validate that the backend
-  supports them together for E/P/D.
-
-Reference: [Media encoding and output ownership](../api/encoding.md). That
-page also defines the consumer recovery policy and the settlement rules for
-engine implementers.
-
-## Checklist
-
-- [ ] Check the role of each engine before you send a request.
-- [ ] Forward `KvSessionRef` and `EncodedMediaRef` unchanged.
-- [ ] Treat `PrefillReady` as the end of a successful prefill stream.
-- [ ] Release an encoded-media reference that you cannot deliver.
-- [ ] Never retry a consuming request with the same reference.
-- [ ] Pin and test the engine combination that you deploy.
+[Media encoding and output ownership](../api/encoding.md) has the rules. It
+also defines the consumer recovery policy and the settlement rules for engine
+implementers.

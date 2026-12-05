@@ -13,7 +13,7 @@ SPDX-License-Identifier: Apache-2.0
 
 Generation is the core runtime completion primitive. Frontends or gateways may lower OpenAI chat-completion requests into this shape after applying chat templates and tokenization.
 
-Three parts of a generation request have their rules on other pages:
+Some parts of a generation request have their rules on other pages:
 
 - `KvSessionRef`, `KvOptions.session`, and `PrefillReady.kv_session`: [KV session handoff](kv.md#kv-session-handoff).
 - `EncodedMediaRef`, and the rule that `encoded_media` is not valid with `kv.session`: [Encode and consume](encoding.md#encode-and-consume).

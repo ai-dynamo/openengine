@@ -238,12 +238,15 @@ The client made two discovery calls and one streaming call.
 
 ![The calls that the quickstart client makes to the toy engine](assets/diagrams/quickstart-sequence.svg)
 
-| Step in the client | Idea | Read more |
-| --- | --- | --- |
-| The revision check | A client fails closed when the contract is outside the range it was tested with. | [Versioning and compatibility](versioning.md) |
-| `HasField("supports_text_input")` | An absent field means "not reported", which is different from `false`. | [Conventions](api.md#conventions) |
-| The event loop | A stream is a sequence of events that ends with one terminal event. | [Generation](api/generation.md#stream-events-and-termination) |
-| `usage` on the last response | Usage is cumulative and is set only on the final response. | [Generation](api/generation.md#stream-events-and-termination) |
+The revision check at the top is how a client fails closed when the contract
+is outside the range it was tested with; see
+[Versioning and compatibility](versioning.md). The client calls
+`HasField("supports_text_input")` because an absent field means "not
+reported", which is different from `false`
+([Conventions](api.md#conventions)). The event loop treats the stream as a
+sequence of events that ends with one terminal event, and it reads `usage`
+from the last response because usage is cumulative and is set only there
+([Generation](api/generation.md#stream-events-and-termination)).
 
 To see a failure before acceptance, replace `prompt="hello from OpenEngine"`
 in `try/client.py` with `token_ids=gen.TokenIds(ids=[1])`. The toy engine

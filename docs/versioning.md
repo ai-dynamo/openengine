@@ -7,7 +7,8 @@ SPDX-License-Identifier: Apache-2.0
 
 [Documentation](README.md) / Versioning and compatibility
 
-OpenEngine has several identifiers. This page explains what each one names,
+OpenEngine is identified by a package name, a schema revision, a schema
+release, release tags, and a Buf commit. This page says what each one names,
 where to find it, and how a client uses it.
 
 ## The identifiers
@@ -21,11 +22,9 @@ where to find it, and how a client uses it.
 | Release tag | `openengine-v0.2.2` | One signed release of the schema and the Rust crate | [Release tags](https://github.com/ai-dynamo/openengine/tags) |
 | BSR commit | A 32-character Buf commit | An immutable copy of the schema in the Buf Schema Registry | [Release identifiers](../README.md#release-identifiers) |
 
-Two older forms still appear:
-
-- Schema-only releases before 0.2.1 used the tag form `vX.Y.Z`.
-- A server built from an older release can report a Buf module commit in
-  `schema_release` instead of a Git commit.
+Two older forms still appear. Schema-only releases before 0.2.1 used the tag
+form `vX.Y.Z`, and a server built from an older release can report a Buf
+module commit in `schema_release` instead of a Git commit.
 
 ## How one release produces its artifacts
 
@@ -50,28 +49,26 @@ the revision fields from `GetServerInfo` and fails closed.
    in its list. Keep the legacy Buf commit IDs that the client still
    supports, and add the Git commit of each newly tested release.
 
-[Integrate a client](guides/client.md#1-connect-and-check-compatibility) shows
+[Integrate a client](guides/client.md#connect-and-check-compatibility) shows
 these checks as a diagram. The rule is in
 [Server identity](api/server.md#required-identity-and-compatibility-fields).
 
 ## Pin a release
 
-| Consumer | Pin |
-| --- | --- |
-| A Buf dependency or `buf generate` | The immutable BSR commit in [Release identifiers](../README.md#release-identifiers). A release label is for discovery only. |
-| A Rust project | The `openengine` crate version in `Cargo.toml` |
-| A build from source | The Git commit or the signed release tag |
+A Buf dependency or a `buf generate` input pins the immutable BSR commit in
+[Release identifiers](../README.md#release-identifiers); a release label is
+for discovery only. A Rust project pins the `openengine` crate version in
+`Cargo.toml`. A build from source pins the Git commit or the signed release
+tag.
 
 ## What can change
 
-OpenEngine is experimental and pre-adoption.
-
-- While the contract is at schema revision `1`, it can make direct breaking
-  changes. Fields can be removed or renumbered to keep the schema minimal.
-- After an external consumer adopts the protocol, changes within
-  `openengine.v1` will be additive.
-- Enums grow by appending values. A client treats an unknown enum value as
-  the `UNSPECIFIED` value of that enum.
+OpenEngine is experimental and pre-adoption. While the contract is at schema
+revision `1`, it can make direct breaking changes, and fields can be removed
+or renumbered to keep the schema minimal. After an external consumer adopts
+the protocol, changes within `openengine.v1` will be additive. Enums grow by
+appending values, and a client treats an unknown enum value as the
+`UNSPECIFIED` value of that enum.
 
 Because the revision can stay at `1` across a breaking change today, pin and
 test by `schema_release` when you need an exact contract.

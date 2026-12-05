@@ -54,14 +54,12 @@ cargo package --locked --package openengine
 
 ## Documentation
 
-The [documentation index](docs/README.md) lists every page. The pages have
-three layers:
-
-| Layer | Pages | Content |
-| --- | --- | --- |
-| Learn | `docs/motivation.md`, `docs/concepts.md`, `docs/getting-started.md` | Explanations and a runnable example |
-| Guides | `docs/guides/` | Task-ordered steps that link to the reference |
-| Reference | `docs/api.md`, `docs/api/`, `docs/versioning.md` | The rules. Each schema file has one matching page, and `docs/api.md` covers `openengine.proto`. |
+The [documentation index](docs/README.md) lists every page. The Learn pages
+(`docs/motivation.md`, `docs/concepts.md`, `docs/getting-started.md`) explain
+the protocol and give a runnable example. The guides in `docs/guides/` are
+ordered by task and link to the reference. The reference (`docs/api.md`,
+`docs/api/`, `docs/versioning.md`) holds the rules: each schema file has one
+matching page, and `docs/api.md` covers `openengine.proto`.
 
 Follow these rules when you change the docs:
 
