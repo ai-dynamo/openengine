@@ -1,0 +1,121 @@
+<!--
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: Apache-2.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 348" width="768" height="348" role="img" aria-labelledby="title desc">
+  <title id="title">How to find the KV events of an engine</title>
+  <desc id="desc">A decision tree. If the engine serves SubscribeKvEvents, subscribe to the typed protobuf stream. If it does not, and GetKvEventSources lists a source, connect to the engine-native source, for example a ZMQ publisher. If it lists no source, there are no KV events, so route without them.</desc>
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" style="flood-color: var(--shadow)"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0,0.5 L6,3 L0,5.5 Z"/>
+    </marker>
+    <marker id="arrow-danger" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head danger" d="M0,0.5 L6,3 L0,5.5 Z"/>
+    </marker>
+  </defs>
+  <style>
+    :root {
+      --canvas: #F8FAFC; --canvas-border: #E2E8F0;
+      --surface: #FFFFFF; --border: #CBD5E1;
+      --text: #1E293B; --muted: #475569;
+      --conn: #64748B;
+      --accent: #76B900; --danger: #DC2626; --warn: #D97706; --info: #3B82F6;
+      --zone: #EFF6FF; --zone-border: #93C5FD; --zone-text: #475569;
+      --pill: #E2E8F0; --pill-border: #CBD5E1;
+      --pill-ok: #ECF7D4; --pill-ok-border: #A6D34E;
+      --pill-bad: #FEE2E2; --pill-bad-border: #FCA5A5;
+      --note: #FEF3C7; --note-border: #FBBF24;
+      --decision: #EFF6FF; --decision-border: #60A5FA;
+      --shadow: rgba(15,23,42,0.14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas: #0F172A; --canvas-border: #1E293B;
+        --surface: #1E293B; --border: #475569;
+        --text: #E2E8F0; --muted: #94A3B8;
+        --conn: #94A3B8;
+        --accent: #84CC16; --danger: #F87171; --warn: #FBBF24; --info: #60A5FA;
+        --zone: #131F38; --zone-border: #3B5B8C; --zone-text: #94A3B8;
+        --pill: #334155; --pill-border: #475569;
+        --pill-ok: #2A3A12; --pill-ok-border: #4D7C0F;
+        --pill-bad: #451A1A; --pill-bad-border: #991B1B;
+        --note: #3A2E10; --note-border: #B45309;
+        --decision: #172A4A; --decision-border: #3B82F6;
+        --shadow: rgba(0,0,0,0.45);
+      }
+    }
+    text {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+      dominant-baseline: central; fill: var(--text);
+    }
+    .canvas { fill: var(--canvas); stroke: var(--canvas-border); }
+    .box { fill: var(--surface); stroke: var(--border); filter: url(#shadow); }
+    .box.accent { stroke: var(--accent); stroke-width: 1.75; }
+    .box.danger { stroke: var(--danger); stroke-width: 1.5; }
+    .box.warn { stroke: var(--warn); stroke-width: 1.5; }
+    .box.info { stroke: var(--info); stroke-width: 1.5; }
+    .decision { fill: var(--decision); stroke: var(--decision-border); stroke-width: 1.25; }
+    .zone { fill: var(--zone); stroke: var(--zone-border); stroke-dasharray: 6 3; }
+    .frame { fill: none; stroke: var(--border); stroke-dasharray: 5 3; }
+    .divider { fill: none; stroke: var(--border); stroke-dasharray: 5 3; }
+    .lifeline { fill: none; stroke: var(--conn); stroke-opacity: 0.55; stroke-width: 1.25; stroke-dasharray: 3 4; }
+    .conn { fill: none; stroke: var(--conn); stroke-width: 1.5; stroke-linejoin: round; }
+    .conn.dashed { stroke-dasharray: 6 4; }
+    .conn.danger { stroke: var(--danger); }
+    .head { fill: var(--conn); }
+    .head.danger { fill: var(--danger); }
+    .dot { fill: var(--conn); }
+    .ring { fill: var(--canvas); stroke: var(--conn); stroke-width: 1.5; }
+    .ok-dot { fill: var(--accent); }
+    .bad-dot { fill: var(--danger); }
+    .badge { fill: var(--accent); }
+    .mask { fill: var(--canvas); }
+    .pill { fill: var(--pill); stroke: var(--pill-border); }
+    .pill.ok { fill: var(--pill-ok); stroke: var(--pill-ok-border); }
+    .pill.bad { fill: var(--pill-bad); stroke: var(--pill-bad-border); }
+    .note { fill: var(--note); stroke: var(--note-border); }
+    .t-label { font-size: 13px; font-weight: 600; }
+    .t-item { font-size: 12px; font-weight: 600; }
+    .t-sub { font-size: 11px; fill: var(--muted); }
+    .t-msg { font-size: 11.5px; font-weight: 500; }
+    .t-msg.danger { fill: var(--danger); }
+    .t-zone { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; fill: var(--zone-text); }
+    .t-pill { font-size: 10.5px; font-weight: 600; }
+    .t-chip { font-size: 9.5px; font-weight: 700; letter-spacing: 0.6px; fill: var(--muted); }
+    .t-cond { font-size: 11px; font-style: italic; fill: var(--muted); }
+    .t-badge { font-size: 11px; font-weight: 700; fill: #FFFFFF; }
+  </style>
+  <rect class="canvas" x="0.5" y="0.5" width="767" height="347" rx="12"/>
+  <g transform="translate(24,24)">
+    <path class="conn" d="M305,56 L305,66 Q305,72 299,72 L131,72 Q125,72 125,78 L125,120" marker-end="url(#arrow)"/>
+    <path class="conn" d="M305,56 L305,66 Q305,72 311,72 L459,72 Q465,72 465,78 L465,120" marker-end="url(#arrow)"/>
+    <path class="conn" d="M465,176 L465,186 Q465,192 459,192 L331,192 Q325,192 325,198 L325,240" marker-end="url(#arrow)"/>
+    <path class="conn" d="M465,176 L465,186 Q465,192 471,192 L604,192 Q610,192 610,198 L610,240" marker-end="url(#arrow)"/>
+    <polygon class="decision" points="184,0 426,0 440,28 426,56 184,56 170,28"/>
+    <rect class="box accent" x="0" y="120" width="250" height="56" rx="10"/>
+    <polygon class="decision" points="344,120 586,120 600,148 586,176 344,176 330,148"/>
+    <rect class="box" x="190" y="240" width="270" height="56" rx="10"/>
+    <rect class="box" x="500" y="240" width="220" height="56" rx="10"/>
+    <text class="t-label" x="305" y="19.5" text-anchor="middle">Does the engine serve</text>
+    <text class="t-label" x="305" y="36.5" text-anchor="middle">SubscribeKvEvents?</text>
+    <text class="t-label" x="125" y="139.5" text-anchor="middle">Subscribe to the typed</text>
+    <text class="t-label" x="125" y="156.5" text-anchor="middle">protobuf stream</text>
+    <text class="t-label" x="465" y="139.5" text-anchor="middle">Does GetKvEventSources</text>
+    <text class="t-label" x="465" y="156.5" text-anchor="middle">list a source?</text>
+    <text class="t-label" x="325" y="260" text-anchor="middle">Connect to the engine-native source</text>
+    <text class="t-sub" x="325" y="277.5" text-anchor="middle">for example a ZMQ publisher</text>
+    <text class="t-label" x="610" y="260" text-anchor="middle">No KV events</text>
+    <text class="t-sub" x="610" y="277.5" text-anchor="middle">Route without them</text>
+    <rect class="pill ok" x="105.9" y="86" width="38.3" height="20" rx="10"/>
+    <text class="t-pill" x="125" y="96" text-anchor="middle">Yes</text>
+    <rect class="pill bad" x="448.5" y="86" width="33" height="20" rx="10"/>
+    <text class="t-pill" x="465" y="96" text-anchor="middle">No</text>
+    <rect class="pill ok" x="305.9" y="206" width="38.3" height="20" rx="10"/>
+    <text class="t-pill" x="325" y="216" text-anchor="middle">Yes</text>
+    <rect class="pill bad" x="593.5" y="206" width="33" height="20" rx="10"/>
+    <text class="t-pill" x="610" y="216" text-anchor="middle">No</text>
+  </g>
+</svg>

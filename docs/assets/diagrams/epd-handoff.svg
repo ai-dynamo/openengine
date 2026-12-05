@@ -1,0 +1,126 @@
+<!--
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: Apache-2.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 763 364" width="763" height="364" role="img" aria-labelledby="title desc">
+  <title id="title">The E/P/D handoff with a separate encoder</title>
+  <desc id="desc">The client or framework sends Encode with the media and optional prompt context to the encoder engine, which answers with EncodeResponse and encoded_media. The client sends Generate with encoded_media and the same media and context to the prefill engine. The prefill engine claims the reference once, and the transfer is engine-owned. The prefill engine answers with PrefillReady and a kv_session. The client sends Generate with kv.session to the decode engine, which answers with TokenOutput events and then GenerationFinished.</desc>
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" style="flood-color: var(--shadow)"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0,0.5 L6,3 L0,5.5 Z"/>
+    </marker>
+    <marker id="arrow-danger" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head danger" d="M0,0.5 L6,3 L0,5.5 Z"/>
+    </marker>
+  </defs>
+  <style>
+    :root {
+      --canvas: #F8FAFC; --canvas-border: #E2E8F0;
+      --surface: #FFFFFF; --border: #CBD5E1;
+      --text: #1E293B; --muted: #475569;
+      --conn: #64748B;
+      --accent: #76B900; --danger: #DC2626; --warn: #D97706; --info: #3B82F6;
+      --zone: #EFF6FF; --zone-border: #93C5FD; --zone-text: #475569;
+      --pill: #E2E8F0; --pill-border: #CBD5E1;
+      --pill-ok: #ECF7D4; --pill-ok-border: #A6D34E;
+      --pill-bad: #FEE2E2; --pill-bad-border: #FCA5A5;
+      --note: #FEF3C7; --note-border: #FBBF24;
+      --decision: #EFF6FF; --decision-border: #60A5FA;
+      --shadow: rgba(15,23,42,0.14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas: #0F172A; --canvas-border: #1E293B;
+        --surface: #1E293B; --border: #475569;
+        --text: #E2E8F0; --muted: #94A3B8;
+        --conn: #94A3B8;
+        --accent: #84CC16; --danger: #F87171; --warn: #FBBF24; --info: #60A5FA;
+        --zone: #131F38; --zone-border: #3B5B8C; --zone-text: #94A3B8;
+        --pill: #334155; --pill-border: #475569;
+        --pill-ok: #2A3A12; --pill-ok-border: #4D7C0F;
+        --pill-bad: #451A1A; --pill-bad-border: #991B1B;
+        --note: #3A2E10; --note-border: #B45309;
+        --decision: #172A4A; --decision-border: #3B82F6;
+        --shadow: rgba(0,0,0,0.45);
+      }
+    }
+    text {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+      dominant-baseline: central; fill: var(--text);
+    }
+    .canvas { fill: var(--canvas); stroke: var(--canvas-border); }
+    .box { fill: var(--surface); stroke: var(--border); filter: url(#shadow); }
+    .box.accent { stroke: var(--accent); stroke-width: 1.75; }
+    .box.danger { stroke: var(--danger); stroke-width: 1.5; }
+    .box.warn { stroke: var(--warn); stroke-width: 1.5; }
+    .box.info { stroke: var(--info); stroke-width: 1.5; }
+    .decision { fill: var(--decision); stroke: var(--decision-border); stroke-width: 1.25; }
+    .zone { fill: var(--zone); stroke: var(--zone-border); stroke-dasharray: 6 3; }
+    .frame { fill: none; stroke: var(--border); stroke-dasharray: 5 3; }
+    .divider { fill: none; stroke: var(--border); stroke-dasharray: 5 3; }
+    .lifeline { fill: none; stroke: var(--conn); stroke-opacity: 0.55; stroke-width: 1.25; stroke-dasharray: 3 4; }
+    .conn { fill: none; stroke: var(--conn); stroke-width: 1.5; stroke-linejoin: round; }
+    .conn.dashed { stroke-dasharray: 6 4; }
+    .conn.danger { stroke: var(--danger); }
+    .head { fill: var(--conn); }
+    .head.danger { fill: var(--danger); }
+    .dot { fill: var(--conn); }
+    .ring { fill: var(--canvas); stroke: var(--conn); stroke-width: 1.5; }
+    .ok-dot { fill: var(--accent); }
+    .bad-dot { fill: var(--danger); }
+    .badge { fill: var(--accent); }
+    .mask { fill: var(--canvas); }
+    .pill { fill: var(--pill); stroke: var(--pill-border); }
+    .pill.ok { fill: var(--pill-ok); stroke: var(--pill-ok-border); }
+    .pill.bad { fill: var(--pill-bad); stroke: var(--pill-bad-border); }
+    .note { fill: var(--note); stroke: var(--note-border); }
+    .t-label { font-size: 13px; font-weight: 600; }
+    .t-item { font-size: 12px; font-weight: 600; }
+    .t-sub { font-size: 11px; fill: var(--muted); }
+    .t-msg { font-size: 11.5px; font-weight: 500; }
+    .t-msg.danger { fill: var(--danger); }
+    .t-zone { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; fill: var(--zone-text); }
+    .t-pill { font-size: 10.5px; font-weight: 600; }
+    .t-chip { font-size: 9.5px; font-weight: 700; letter-spacing: 0.6px; fill: var(--muted); }
+    .t-cond { font-size: 11px; font-style: italic; fill: var(--muted); }
+    .t-badge { font-size: 11px; font-weight: 700; fill: #FFFFFF; }
+  </style>
+  <rect class="canvas" x="0.5" y="0.5" width="762" height="363" rx="12"/>
+  <g transform="translate(102.1,24)">
+    <path class="lifeline" d="M572.4,40 L572.4,316"/>
+    <path class="lifeline" d="M422.4,40 L422.4,316"/>
+    <path class="lifeline" d="M272.4,40 L272.4,316"/>
+    <path class="lifeline" d="M0,40 L0,316"/>
+    <path class="conn" d="M0,76 L272.4,76" marker-end="url(#arrow)"/>
+    <path class="conn dashed" d="M272.4,112 L0,112" marker-end="url(#arrow)"/>
+    <path class="conn" d="M0,148 L422.4,148" marker-end="url(#arrow)"/>
+    <path class="conn dashed" d="M422.4,226 L0,226" marker-end="url(#arrow)"/>
+    <path class="conn" d="M0,262 L572.4,262" marker-end="url(#arrow)"/>
+    <path class="conn dashed" d="M572.4,298 L0,298" marker-end="url(#arrow)"/>
+    <rect class="box" x="-78.1" y="0" width="156.2" height="40" rx="10"/>
+    <rect class="box" x="206.4" y="0" width="132" height="40" rx="10"/>
+    <rect class="box" x="364.4" y="0" width="116" height="40" rx="10"/>
+    <rect class="box" x="508.4" y="0" width="127.9" height="40" rx="10"/>
+    <rect class="note" x="164.8" y="166" width="365.2" height="26" rx="6"/>
+    <text class="t-label" x="0" y="20" text-anchor="middle">Client or framework</text>
+    <text class="t-label" x="272.4" y="20" text-anchor="middle">Encoder engine</text>
+    <text class="t-label" x="422.4" y="20" text-anchor="middle">Prefill engine</text>
+    <text class="t-label" x="572.4" y="20" text-anchor="middle">Decode engine</text>
+    <rect class="mask" x="18" y="55" width="236.4" height="16"/>
+    <text class="t-msg" x="136.2" y="63" text-anchor="middle">Encode(media, optional prompt context)</text>
+    <rect class="mask" x="31.2" y="91" width="209.9" height="16"/>
+    <text class="t-msg" x="136.2" y="99" text-anchor="middle">EncodeResponse(encoded_media)</text>
+    <rect class="mask" x="56.5" y="127" width="309.4" height="16"/>
+    <text class="t-msg" x="211.2" y="135" text-anchor="middle">Generate(encoded_media, same media and context)</text>
+    <text class="t-msg" x="347.4" y="179" text-anchor="middle">P claims the reference once. The transfer is engine-owned.</text>
+    <rect class="mask" x="136.3" y="205" width="149.7" height="16"/>
+    <text class="t-msg" x="211.2" y="213" text-anchor="middle">PrefillReady(kv_session)</text>
+    <rect class="mask" x="221" y="241" width="130.4" height="16"/>
+    <text class="t-msg" x="286.2" y="249" text-anchor="middle">Generate(kv.session)</text>
+    <rect class="mask" x="170.9" y="277" width="230.7" height="16"/>
+    <text class="t-msg" x="286.2" y="285" text-anchor="middle">TokenOutput, then GenerationFinished</text>
+  </g>
+</svg>

@@ -5,6 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 # Why OpenEngine
 
+[Documentation](README.md) / Why OpenEngine
+
 OpenEngine defines a runtime boundary around an inference engine. Applications
 can call it directly, and distributed frameworks can use the same contract to
 coordinate engine workers. The client and engine can change without sharing a
@@ -37,14 +39,7 @@ upgrades then force changes in client or framework code.
 
 ## The boundary
 
-```mermaid
-flowchart LR
-    D["Direct OpenEngine client<br/>application · SDK · tooling"]
-    F["Distributed framework<br/>routing · admission · placement"]
-    D -->|"openengine.v1 · gRPC"| S["OpenEngine server<br/>engine adapter"]
-    F -->|"openengine.v1 · gRPC"| S
-    S --> E["Native engine<br/>scheduler and GPU execution"]
-```
+![The OpenEngine boundary between callers and the native engine](assets/diagrams/motivation-boundary.svg)
 
 The engine implements the OpenEngine server. Direct applications and
 distributed frameworks use generated clients. A direct client can use
@@ -66,7 +61,8 @@ request and control data needed across the process boundary.
 | Disaggregation | Prefill readiness, KV-session handoff, and connector data |
 | KV routing | Event streams and native event-source discovery |
 
-The [API reference](api.md) defines the fields. The
+[Concepts](concepts.md) explains how these areas fit together. The
+[API reference](api.md) defines the fields. The
 [`openengine.v1` schema](../proto/openengine/v1/) is the source of truth.
 
 ## What stays engine-specific
@@ -115,8 +111,8 @@ There are costs:
 - Each engine still needs a translation layer.
 - Wire compatibility limits how existing fields can change.
 
-These constraints are explicit. They replace hidden coupling in per-engine
-integrations.
+These constraints are explicit, and they replace the hidden coupling of
+per-engine integrations.
 
 ## Adoption path
 
@@ -127,7 +123,8 @@ An implementation can add support in stages:
 3. Logprobs, guided decoding, LoRA, and multimodal input as needed.
 
 Capability fields let clients reject unsupported requests or select compatible
-workers.
+workers. [Implement an engine](guides/engine.md) turns these stages into a
+checklist.
 
 ## Implementation status
 
@@ -138,3 +135,5 @@ for both direct clients and distributed frameworks such as Dynamo.
 These are intended integration targets, not claims that those projects
 currently implement OpenEngine. Scheduling, request conversion, and KV transfer
 remain engine-owned in any future adapter.
+
+Next: [Concepts](concepts.md)

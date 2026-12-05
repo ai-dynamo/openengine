@@ -20,33 +20,16 @@ SPDX-License-Identifier: Apache-2.0
 </p>
 
 <p align="center">
-  <a href="docs/motivation.md">Why OpenEngine?</a>
+  <a href="docs/README.md">Documentation</a>
+  · <a href="docs/getting-started.md">Getting started</a>
+  · <a href="docs/concepts.md">Concepts</a>
   · <a href="docs/api.md">API reference</a>
-  · <a href="proto/openengine/v1/">Canonical schema</a>
-  · <a href="#release-identifiers">Release identifiers</a>
-  · <a href="#consume-from-buf">Consume from Buf</a>
-  · <a href="#rust-crate">Rust crate</a>
+  · <a href="proto/openengine/v1/">Schema</a>
   · <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
 > [!IMPORTANT]
 > OpenEngine is experimental. The contract is being refined before its first engine implementations and may make direct breaking changes while it remains at schema revision `1`.
-
-## Table of contents
-
-- [Overview](#overview)
-- [Why OpenEngine](#why-openengine)
-- [Architecture](#architecture)
-- [Capabilities](#capabilities)
-- [Getting started](#getting-started)
-- [Release identifiers](#release-identifiers)
-- [Consume from Buf](#consume-from-buf)
-- [Rust crate](#rust-crate)
-- [Project status](#project-status)
-- [Contributing](#contributing)
-- [Security](#security)
-- [License](#license)
-- [Related projects and tools](#related-projects-and-tools)
 
 ## Overview
 
@@ -58,6 +41,26 @@ encoded-media outputs also expose the optional `openengine.v1.Encoder` service.
 
 Both paths use generated clients and the same typed contract without sharing a
 process, Python environment, dependency tree, or private control API.
+
+![OpenEngine architecture: clients and frameworks call an engine adapter over openengine.v1 gRPC, and the adapter drives the native engine](docs/assets/diagrams/architecture.svg)
+
+The adapter maps OpenEngine messages onto the engine's existing request path.
+Native engine APIs can continue to exist alongside OpenEngine.
+
+## Start here
+
+| I want to | Read |
+| --- | --- |
+| Understand the problem and the boundary | [Why OpenEngine](docs/motivation.md) |
+| Learn the model: services, roles, requests, failures | [Concepts](docs/concepts.md) |
+| Run a toy engine and a client on my machine | [Getting started](docs/getting-started.md) |
+| Call an engine from an application or a framework | [Integrate a client](docs/guides/client.md) |
+| Put OpenEngine in front of my engine | [Implement an engine](docs/guides/engine.md) |
+| Split prefill, decode, or encoding across engines | [Disaggregated serving](docs/guides/disaggregated-serving.md) |
+| Look up an RPC, a field, or a rule | [API reference](docs/api.md) |
+| Pin a release or check compatibility | [Release identifiers](#release-identifiers), [Versioning and compatibility](docs/versioning.md) |
+
+The [documentation index](docs/README.md) lists every page.
 
 ## Why OpenEngine
 
@@ -77,52 +80,35 @@ scheduler implementation details.
 Read [Why OpenEngine](docs/motivation.md) for the full motivation, boundary, and
 adoption model.
 
-## Architecture
-
-```mermaid
-flowchart LR
-    D["Direct OpenEngine client<br/>application · SDK · tooling"]
-    F["Distributed framework<br/>routing · admission · placement"]
-    D -->|"openengine.v1 · gRPC"| A["Engine adapter<br/>generated service bindings"]
-    F -->|"openengine.v1 · gRPC"| A
-    A --> E["Native engine<br/>scheduler · model · KV cache · GPUs"]
-
-    classDef boundary fill:#6f42c1,color:#fff,stroke:#4c2a85,stroke-width:2px;
-    class A boundary;
-```
-
-The adapter maps OpenEngine messages onto the engine's existing request path. A
-direct client can use the generation and control APIs without a framework. In a
-distributed deployment, the framework uses the same contract for discovery,
-routing, lifecycle, and KV coordination. Native engine APIs can continue to
-exist alongside OpenEngine.
-
 ## Capabilities
 
 The canonical schema is organized by domain under
 [`proto/openengine/v1/`](proto/openengine/v1/), with the service definition in
-[`openengine.proto`](proto/openengine/v1/openengine.proto).
+[`openengine.proto`](proto/openengine/v1/openengine.proto). Each area links to
+its reference page.
 
-| Area                  | What the contract provides                                                                                                              |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Portable generation   | Text or token input, sampling, stopping, transport priorities, multiple sequences, and deterministic seeds                              |
-| Structured output     | JSON Schema, JSON object, regex, EBNF grammar, structural tags, and fixed choices                                                       |
-| Token information     | Prompt and output logprobs, ranks, candidate-token selection, per-token records, and streamed text deltas                               |
-| Discovery             | Server identity, deployment capacity, model limits, topology, parsers, and inference capabilities                                       |
-| Lifecycle             | Health checks, targeted or global abort, and identity-fenced engine shutdown                                                            |
-| Disaggregated serving | Encoder and prefill/decode roles, media-output references, KV handoff, decode-context topology, connector discovery, and cache controls |
-| KV-aware routing      | Typed KV event streams plus discovery of engine-native event sources                                                                    |
-| Model extensions      | Multimodal inputs and LoRA adapter lifecycle                                                                                            |
-| Observability         | Point-in-time load snapshots                                                                                                            |
+| Area | What the contract provides | Reference |
+| --- | --- | --- |
+| Portable generation | Text or token input, sampling, stopping, transport priorities, multiple sequences, and deterministic seeds | [Generation](docs/api/generation.md) |
+| Structured output | JSON Schema, JSON object, regex, EBNF grammar, structural tags, and fixed choices | [Generation](docs/api/generation.md) |
+| Token information | Prompt and output logprobs, ranks, candidate-token selection, per-token records, and streamed text deltas | [Generation](docs/api/generation.md) |
+| Discovery | Server identity, deployment capacity, model limits, topology, parsers, and inference capabilities | [Server](docs/api/server.md), [Model](docs/api/model.md) |
+| Lifecycle | Health checks, targeted or global abort, and identity-fenced engine shutdown | [Lifecycle](docs/api/lifecycle.md) |
+| Disaggregated serving | Encoder and prefill/decode roles, media-output references, KV handoff, decode-context topology, connector discovery, and cache controls | [KV](docs/api/kv.md), [Media encoding](docs/api/encoding.md) |
+| KV-aware routing | Typed KV event streams plus discovery of engine-native event sources | [KV](docs/api/kv.md#kv-connector-and-kv-events) |
+| Model extensions | Multimodal inputs and LoRA adapter lifecycle | [Generation](docs/api/generation.md), [LoRA](docs/api/lora.md) |
+| Observability | Point-in-time load snapshots | [Load reporting](docs/api/server.md#load-reporting) |
+| Errors | One failure transport for each phase of a request | [Errors](docs/api/errors.md) |
 
-See the [human-readable API reference](docs/api.md) for field-level behavior and
-validation rules, including [standard gRPC health checks and watches](docs/api.md#standard-grpc-health).
+## Quick start
 
-## Getting started
+[Getting started](docs/getting-started.md) takes you from a clone to a working
+call. You generate bindings, run a toy engine, and call it from a client. It
+needs only Git and Python.
 
-### Clone and validate
-
-Install [Buf](https://buf.build/docs/cli/installation/), then run:
+To validate the schema, install
+[Buf](https://buf.build/docs/cli/installation/) and run the Buf checks. Run
+them before you open a protocol change.
 
 ```bash
 git clone https://github.com/ai-dynamo/openengine.git
@@ -133,8 +119,8 @@ buf build
 buf lint
 ```
 
-Markdown lint and link checks run in GitHub Actions for relevant pull requests.
-Run the Buf checks locally before opening a protocol change.
+To use a published release in your own project, see
+[Consume from Buf](#consume-from-buf) or the [Rust crate](#rust-crate).
 
 ## Release identifiers
 
@@ -165,11 +151,11 @@ Consumers that import OpenEngine from their own Protobuf module may instead decl
 
 The [Buf module document](proto/buf.md) lists the wire revision and minimum client revision. Starting with 0.2.1, published servers advertise the tagged OpenEngine Git commit in `ServerInfo.schema_release`. Older servers can report a Buf module commit.
 
-See [`RELEASING.md`](RELEASING.md) for BSR publication.
+See [Versioning and compatibility](docs/versioning.md) for what each identifier names, and [`RELEASING.md`](RELEASING.md) for BSR publication.
 
 ## Rust crate
 
-The `openengine` crate provides generated Prost messages and Tonic client/server bindings for `openengine.v1`. Once the bindings are published, add it to your project with Cargo.
+The `openengine` crate provides generated Prost messages and Tonic client/server bindings for `openengine.v1`. Add it to your project with Cargo.
 
 ```bash
 cargo add openengine
@@ -181,7 +167,7 @@ use openengine::v1::{control_client::ControlClient, inference_client::InferenceC
 
 The crate contains checked-in generated source and a complete protobuf descriptor set. Consumer builds do not run Buf or `protoc`. On crates.io, `SCHEMA_RELEASE` is the full Git commit identified by the signed release tag. Git and vendored Git builds expose the pinned OpenEngine source commit.
 
-[Rust crate release notes](CHANGELOG.md)
+[Getting started](docs/getting-started.md#6-use-the-rust-crate) has a client example. See also the [Rust crate release notes](CHANGELOG.md).
 
 ## Project status
 
@@ -192,6 +178,8 @@ The intended adoption path is incremental:
 1. Aggregated generation, discovery, health, and abort.
 2. Prefill/decode roles, KV handoff, rank affinity, and KV event integration.
 3. Logprobs, guided decoding, LoRA, and multimodal input as needed.
+
+[Implement an engine](docs/guides/engine.md) turns these stages into a checklist.
 
 Have an engine or distributed framework use case that the contract does not
 represent? Start a
@@ -208,10 +196,10 @@ All commits must include a Developer Certificate of Origin signoff:
 git commit --signoff -m "docs: describe the change"
 ```
 
-Please validate protobuf changes with Buf and keep
-[`proto/openengine/v1/`](proto/openengine/v1/) and [`docs/api.md`](docs/api.md)
-synchronized. Regenerate and commit the Rust bindings when the crate adopts a
-new published schema.
+Please validate protobuf changes with Buf and keep each file in
+[`proto/openengine/v1/`](proto/openengine/v1/) synchronized with its page in the
+[API reference](docs/api.md). Regenerate and commit the Rust bindings when the
+crate adopts a new published schema.
 
 ## Security
 
@@ -225,7 +213,7 @@ OpenEngine is licensed under the
 
 ## Related projects and tools
 
-- [gRPC](https://grpc.io/) — the RPC transport used by OpenEngine.
-- [Protocol Buffers](https://protobuf.dev/) — the schema and binding format.
-- [Buf](https://buf.build/) — schema formatting, linting, and compatibility
-  tooling.
+- [gRPC](https://grpc.io/) is the RPC transport used by OpenEngine.
+- [Protocol Buffers](https://protobuf.dev/) is the schema and binding format.
+- [Buf](https://buf.build/) provides schema formatting, linting, and
+  compatibility tooling.

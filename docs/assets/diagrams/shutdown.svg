@@ -1,0 +1,132 @@
+<!--
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: Apache-2.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 718 476" width="718" height="476" role="img" aria-labelledby="title desc">
+  <title id="title">Engine shutdown</title>
+  <desc id="desc">The client calls GetServerInfo and reads instance_id from ServerInfo. The client then calls Shutdown with expected_instance_id. If the ID is empty or does not match, the engine answers with INVALID_ARGUMENT or FAILED_PRECONDITION, and its state is unchanged. If the ID matches, the engine commits to shutdown and closes new admission, then answers ACCEPTED, or ALREADY_STOPPING on a repeat. Readiness becomes NOT_SERVING, and admitted work follows the documented grace policy.</desc>
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" style="flood-color: var(--shadow)"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0,0.5 L6,3 L0,5.5 Z"/>
+    </marker>
+    <marker id="arrow-danger" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head danger" d="M0,0.5 L6,3 L0,5.5 Z"/>
+    </marker>
+  </defs>
+  <style>
+    :root {
+      --canvas: #F8FAFC; --canvas-border: #E2E8F0;
+      --surface: #FFFFFF; --border: #CBD5E1;
+      --text: #1E293B; --muted: #475569;
+      --conn: #64748B;
+      --accent: #76B900; --danger: #DC2626; --warn: #D97706; --info: #3B82F6;
+      --zone: #EFF6FF; --zone-border: #93C5FD; --zone-text: #475569;
+      --pill: #E2E8F0; --pill-border: #CBD5E1;
+      --pill-ok: #ECF7D4; --pill-ok-border: #A6D34E;
+      --pill-bad: #FEE2E2; --pill-bad-border: #FCA5A5;
+      --note: #FEF3C7; --note-border: #FBBF24;
+      --decision: #EFF6FF; --decision-border: #60A5FA;
+      --shadow: rgba(15,23,42,0.14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas: #0F172A; --canvas-border: #1E293B;
+        --surface: #1E293B; --border: #475569;
+        --text: #E2E8F0; --muted: #94A3B8;
+        --conn: #94A3B8;
+        --accent: #84CC16; --danger: #F87171; --warn: #FBBF24; --info: #60A5FA;
+        --zone: #131F38; --zone-border: #3B5B8C; --zone-text: #94A3B8;
+        --pill: #334155; --pill-border: #475569;
+        --pill-ok: #2A3A12; --pill-ok-border: #4D7C0F;
+        --pill-bad: #451A1A; --pill-bad-border: #991B1B;
+        --note: #3A2E10; --note-border: #B45309;
+        --decision: #172A4A; --decision-border: #3B82F6;
+        --shadow: rgba(0,0,0,0.45);
+      }
+    }
+    text {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+      dominant-baseline: central; fill: var(--text);
+    }
+    .canvas { fill: var(--canvas); stroke: var(--canvas-border); }
+    .box { fill: var(--surface); stroke: var(--border); filter: url(#shadow); }
+    .box.accent { stroke: var(--accent); stroke-width: 1.75; }
+    .box.danger { stroke: var(--danger); stroke-width: 1.5; }
+    .box.warn { stroke: var(--warn); stroke-width: 1.5; }
+    .box.info { stroke: var(--info); stroke-width: 1.5; }
+    .decision { fill: var(--decision); stroke: var(--decision-border); stroke-width: 1.25; }
+    .zone { fill: var(--zone); stroke: var(--zone-border); stroke-dasharray: 6 3; }
+    .frame { fill: none; stroke: var(--border); stroke-dasharray: 5 3; }
+    .divider { fill: none; stroke: var(--border); stroke-dasharray: 5 3; }
+    .lifeline { fill: none; stroke: var(--conn); stroke-opacity: 0.55; stroke-width: 1.25; stroke-dasharray: 3 4; }
+    .conn { fill: none; stroke: var(--conn); stroke-width: 1.5; stroke-linejoin: round; }
+    .conn.dashed { stroke-dasharray: 6 4; }
+    .conn.danger { stroke: var(--danger); }
+    .head { fill: var(--conn); }
+    .head.danger { fill: var(--danger); }
+    .dot { fill: var(--conn); }
+    .ring { fill: var(--canvas); stroke: var(--conn); stroke-width: 1.5; }
+    .ok-dot { fill: var(--accent); }
+    .bad-dot { fill: var(--danger); }
+    .badge { fill: var(--accent); }
+    .mask { fill: var(--canvas); }
+    .pill { fill: var(--pill); stroke: var(--pill-border); }
+    .pill.ok { fill: var(--pill-ok); stroke: var(--pill-ok-border); }
+    .pill.bad { fill: var(--pill-bad); stroke: var(--pill-bad-border); }
+    .note { fill: var(--note); stroke: var(--note-border); }
+    .t-label { font-size: 13px; font-weight: 600; }
+    .t-item { font-size: 12px; font-weight: 600; }
+    .t-sub { font-size: 11px; fill: var(--muted); }
+    .t-msg { font-size: 11.5px; font-weight: 500; }
+    .t-msg.danger { fill: var(--danger); }
+    .t-zone { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; fill: var(--zone-text); }
+    .t-pill { font-size: 10.5px; font-weight: 600; }
+    .t-chip { font-size: 9.5px; font-weight: 700; letter-spacing: 0.6px; fill: var(--muted); }
+    .t-cond { font-size: 11px; font-style: italic; fill: var(--muted); }
+    .t-badge { font-size: 11px; font-weight: 700; fill: #FFFFFF; }
+  </style>
+  <rect class="canvas" x="0.5" y="0.5" width="717" height="475" rx="12"/>
+  <g transform="translate(104,24)">
+    <path class="divider" d="M-80,224 L589.1,224"/>
+    <rect class="frame" x="-80" y="162" width="669.1" height="250" rx="6"/>
+    <path class="lifeline" d="M447,40 L447,428"/>
+    <path class="lifeline" d="M0,40 L0,428"/>
+    <path class="conn" d="M0,76 L447,76" marker-end="url(#arrow)"/>
+    <path class="conn dashed" d="M447,112 L0,112" marker-end="url(#arrow)"/>
+    <path class="conn" d="M0,148 L447,148" marker-end="url(#arrow)"/>
+    <path class="conn dashed danger" d="M447,208 L0,208" marker-end="url(#arrow-danger)"/>
+    <path class="conn dashed" d="M447,326 L0,326" marker-end="url(#arrow)"/>
+    <rect class="box" x="-58" y="0" width="116" height="40" rx="10"/>
+    <rect class="box" x="389" y="0" width="116" height="40" rx="10"/>
+    <rect class="note" x="361.8" y="252" width="170.5" height="40" rx="6"/>
+    <rect class="note" x="324.9" y="344" width="244.2" height="54" rx="6"/>
+    <text class="t-label" x="0" y="20" text-anchor="middle">Client</text>
+    <text class="t-label" x="447" y="20" text-anchor="middle">Engine</text>
+    <rect class="mask" x="179.4" y="55" width="88.2" height="16"/>
+    <text class="t-msg" x="223.5" y="63" text-anchor="middle">GetServerInfo</text>
+    <rect class="mask" x="152.9" y="91" width="141.1" height="16"/>
+    <text class="t-msg" x="223.5" y="99" text-anchor="middle">ServerInfo(instance_id)</text>
+    <rect class="mask" x="124.3" y="127" width="198.4" height="16"/>
+    <text class="t-msg" x="223.5" y="135" text-anchor="middle">Shutdown(expected_instance_id)</text>
+    <rect class="pill" x="-80" y="162" width="33.5" height="18" rx="6"/>
+    <text class="t-chip" x="-63.2" y="171" text-anchor="middle">ALT</text>
+    <rect class="mask" x="-42.5" y="163" width="162.9" height="16"/>
+    <text class="t-cond" x="-38.5" y="171">ID is empty or does not match</text>
+    <rect class="mask" x="18" y="187" width="411" height="16"/>
+    <text class="t-msg danger" x="223.5" y="195" text-anchor="middle">INVALID_ARGUMENT or FAILED_PRECONDITION, state unchanged</text>
+    <rect class="pill" x="-80" y="224" width="41.2" height="18" rx="6"/>
+    <text class="t-chip" x="-59.4" y="233" text-anchor="middle">ELSE</text>
+    <rect class="mask" x="-34.8" y="225" width="67" height="16"/>
+    <text class="t-cond" x="-30.8" y="233">ID matches</text>
+    <text class="t-msg" x="447" y="265" text-anchor="middle">Commit to shutdown and</text>
+    <text class="t-msg" x="447" y="279" text-anchor="middle">close new admission</text>
+    <rect class="mask" x="72" y="305" width="302.9" height="16"/>
+    <text class="t-msg" x="223.5" y="313" text-anchor="middle">ACCEPTED, or ALREADY_STOPPING on a repeat</text>
+    <text class="t-msg" x="447" y="357" text-anchor="middle">Readiness becomes NOT_SERVING.</text>
+    <text class="t-msg" x="447" y="371" text-anchor="middle">Admitted work follows the</text>
+    <text class="t-msg" x="447" y="385" text-anchor="middle">documented grace policy.</text>
+  </g>
+</svg>

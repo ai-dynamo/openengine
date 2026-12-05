@@ -1,0 +1,126 @@
+<!--
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: Apache-2.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 976 264" width="976" height="264" role="img" aria-labelledby="title desc">
+  <title id="title">Staged adoption for an engine</title>
+  <desc id="desc">Three stages. Stage 1, aggregated serving: GetServerInfo, GetModelInfo, and GetLoad; Generate and request metadata; standard health and Control.Health; Abort and Shutdown. Stage 2, disaggregated serving: PREFILL and DECODE roles; PrefillReady and KvSessionRef; rank affinity; KV events. Stage 3, features as needed: logprobs and guided decoding; LoRA RPCs; multimodal input; the Encoder service.</desc>
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" style="flood-color: var(--shadow)"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0,0.5 L6,3 L0,5.5 Z"/>
+    </marker>
+    <marker id="arrow-danger" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head danger" d="M0,0.5 L6,3 L0,5.5 Z"/>
+    </marker>
+  </defs>
+  <style>
+    :root {
+      --canvas: #F8FAFC; --canvas-border: #E2E8F0;
+      --surface: #FFFFFF; --border: #CBD5E1;
+      --text: #1E293B; --muted: #475569;
+      --conn: #64748B;
+      --accent: #76B900; --danger: #DC2626; --warn: #D97706; --info: #3B82F6;
+      --zone: #EFF6FF; --zone-border: #93C5FD; --zone-text: #475569;
+      --pill: #E2E8F0; --pill-border: #CBD5E1;
+      --pill-ok: #ECF7D4; --pill-ok-border: #A6D34E;
+      --pill-bad: #FEE2E2; --pill-bad-border: #FCA5A5;
+      --note: #FEF3C7; --note-border: #FBBF24;
+      --decision: #EFF6FF; --decision-border: #60A5FA;
+      --shadow: rgba(15,23,42,0.14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas: #0F172A; --canvas-border: #1E293B;
+        --surface: #1E293B; --border: #475569;
+        --text: #E2E8F0; --muted: #94A3B8;
+        --conn: #94A3B8;
+        --accent: #84CC16; --danger: #F87171; --warn: #FBBF24; --info: #60A5FA;
+        --zone: #131F38; --zone-border: #3B5B8C; --zone-text: #94A3B8;
+        --pill: #334155; --pill-border: #475569;
+        --pill-ok: #2A3A12; --pill-ok-border: #4D7C0F;
+        --pill-bad: #451A1A; --pill-bad-border: #991B1B;
+        --note: #3A2E10; --note-border: #B45309;
+        --decision: #172A4A; --decision-border: #3B82F6;
+        --shadow: rgba(0,0,0,0.45);
+      }
+    }
+    text {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+      dominant-baseline: central; fill: var(--text);
+    }
+    .canvas { fill: var(--canvas); stroke: var(--canvas-border); }
+    .box { fill: var(--surface); stroke: var(--border); filter: url(#shadow); }
+    .box.accent { stroke: var(--accent); stroke-width: 1.75; }
+    .box.danger { stroke: var(--danger); stroke-width: 1.5; }
+    .box.warn { stroke: var(--warn); stroke-width: 1.5; }
+    .box.info { stroke: var(--info); stroke-width: 1.5; }
+    .decision { fill: var(--decision); stroke: var(--decision-border); stroke-width: 1.25; }
+    .zone { fill: var(--zone); stroke: var(--zone-border); stroke-dasharray: 6 3; }
+    .frame { fill: none; stroke: var(--border); stroke-dasharray: 5 3; }
+    .divider { fill: none; stroke: var(--border); stroke-dasharray: 5 3; }
+    .lifeline { fill: none; stroke: var(--conn); stroke-opacity: 0.55; stroke-width: 1.25; stroke-dasharray: 3 4; }
+    .conn { fill: none; stroke: var(--conn); stroke-width: 1.5; stroke-linejoin: round; }
+    .conn.dashed { stroke-dasharray: 6 4; }
+    .conn.danger { stroke: var(--danger); }
+    .head { fill: var(--conn); }
+    .head.danger { fill: var(--danger); }
+    .dot { fill: var(--conn); }
+    .ring { fill: var(--canvas); stroke: var(--conn); stroke-width: 1.5; }
+    .ok-dot { fill: var(--accent); }
+    .bad-dot { fill: var(--danger); }
+    .badge { fill: var(--accent); }
+    .mask { fill: var(--canvas); }
+    .pill { fill: var(--pill); stroke: var(--pill-border); }
+    .pill.ok { fill: var(--pill-ok); stroke: var(--pill-ok-border); }
+    .pill.bad { fill: var(--pill-bad); stroke: var(--pill-bad-border); }
+    .note { fill: var(--note); stroke: var(--note-border); }
+    .t-label { font-size: 13px; font-weight: 600; }
+    .t-item { font-size: 12px; font-weight: 600; }
+    .t-sub { font-size: 11px; fill: var(--muted); }
+    .t-msg { font-size: 11.5px; font-weight: 500; }
+    .t-msg.danger { fill: var(--danger); }
+    .t-zone { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; fill: var(--zone-text); }
+    .t-pill { font-size: 10.5px; font-weight: 600; }
+    .t-chip { font-size: 9.5px; font-weight: 700; letter-spacing: 0.6px; fill: var(--muted); }
+    .t-cond { font-size: 11px; font-style: italic; fill: var(--muted); }
+    .t-badge { font-size: 11px; font-weight: 700; fill: #FFFFFF; }
+  </style>
+  <rect class="canvas" x="0.5" y="0.5" width="975" height="263" rx="12"/>
+  <g transform="translate(24,24)">
+    <rect class="zone" x="0" y="0" width="284" height="216" rx="14"/>
+    <rect class="zone" x="322" y="0" width="284" height="216" rx="14"/>
+    <rect class="zone" x="644" y="0" width="284" height="216" rx="14"/>
+    <path class="conn" d="M284,108 L322,108" marker-end="url(#arrow)"/>
+    <path class="conn" d="M606,108 L644,108" marker-end="url(#arrow)"/>
+    <rect class="box" x="12" y="32" width="260" height="34" rx="10"/>
+    <rect class="box" x="12" y="76" width="260" height="34" rx="10"/>
+    <rect class="box" x="12" y="120" width="260" height="34" rx="10"/>
+    <rect class="box" x="12" y="164" width="260" height="34" rx="10"/>
+    <rect class="box" x="334" y="32" width="260" height="34" rx="10"/>
+    <rect class="box" x="334" y="76" width="260" height="34" rx="10"/>
+    <rect class="box" x="334" y="120" width="260" height="34" rx="10"/>
+    <rect class="box" x="334" y="164" width="260" height="34" rx="10"/>
+    <rect class="box" x="656" y="32" width="260" height="34" rx="10"/>
+    <rect class="box" x="656" y="76" width="260" height="34" rx="10"/>
+    <rect class="box" x="656" y="120" width="260" height="34" rx="10"/>
+    <rect class="box" x="656" y="164" width="260" height="34" rx="10"/>
+    <text class="t-zone" x="14" y="16">STAGE 1 · AGGREGATED SERVING</text>
+    <text class="t-item" x="142" y="49" text-anchor="middle">GetServerInfo, GetModelInfo, GetLoad</text>
+    <text class="t-item" x="142" y="93" text-anchor="middle">Generate and request metadata</text>
+    <text class="t-item" x="142" y="137" text-anchor="middle">Standard health, Control.Health</text>
+    <text class="t-item" x="142" y="181" text-anchor="middle">Abort and Shutdown</text>
+    <text class="t-zone" x="336" y="16">STAGE 2 · DISAGGREGATED SERVING</text>
+    <text class="t-item" x="464" y="49" text-anchor="middle">PREFILL and DECODE roles</text>
+    <text class="t-item" x="464" y="93" text-anchor="middle">PrefillReady and KvSessionRef</text>
+    <text class="t-item" x="464" y="137" text-anchor="middle">Rank affinity</text>
+    <text class="t-item" x="464" y="181" text-anchor="middle">KV events</text>
+    <text class="t-zone" x="658" y="16">STAGE 3 · FEATURES AS NEEDED</text>
+    <text class="t-item" x="786" y="49" text-anchor="middle">Logprobs, guided decoding</text>
+    <text class="t-item" x="786" y="93" text-anchor="middle">LoRA RPCs</text>
+    <text class="t-item" x="786" y="137" text-anchor="middle">Multimodal input</text>
+    <text class="t-item" x="786" y="181" text-anchor="middle">Encoder service</text>
+  </g>
+</svg>

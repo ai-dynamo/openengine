@@ -1,0 +1,113 @@
+<!--
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: Apache-2.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916 196" width="916" height="196" role="img" aria-labelledby="title desc">
+  <title id="title">OpenEngine architecture</title>
+  <desc id="desc">A direct OpenEngine client and a distributed framework both call an engine adapter over openengine.v1 gRPC. The engine adapter, built from generated service bindings, drives the native engine, which owns the scheduler, the model, the KV cache, and the GPUs.</desc>
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" style="flood-color: var(--shadow)"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0,0.5 L6,3 L0,5.5 Z"/>
+    </marker>
+    <marker id="arrow-danger" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head danger" d="M0,0.5 L6,3 L0,5.5 Z"/>
+    </marker>
+  </defs>
+  <style>
+    :root {
+      --canvas: #F8FAFC; --canvas-border: #E2E8F0;
+      --surface: #FFFFFF; --border: #CBD5E1;
+      --text: #1E293B; --muted: #475569;
+      --conn: #64748B;
+      --accent: #76B900; --danger: #DC2626; --warn: #D97706; --info: #3B82F6;
+      --zone: #EFF6FF; --zone-border: #93C5FD; --zone-text: #475569;
+      --pill: #E2E8F0; --pill-border: #CBD5E1;
+      --pill-ok: #ECF7D4; --pill-ok-border: #A6D34E;
+      --pill-bad: #FEE2E2; --pill-bad-border: #FCA5A5;
+      --note: #FEF3C7; --note-border: #FBBF24;
+      --decision: #EFF6FF; --decision-border: #60A5FA;
+      --shadow: rgba(15,23,42,0.14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas: #0F172A; --canvas-border: #1E293B;
+        --surface: #1E293B; --border: #475569;
+        --text: #E2E8F0; --muted: #94A3B8;
+        --conn: #94A3B8;
+        --accent: #84CC16; --danger: #F87171; --warn: #FBBF24; --info: #60A5FA;
+        --zone: #131F38; --zone-border: #3B5B8C; --zone-text: #94A3B8;
+        --pill: #334155; --pill-border: #475569;
+        --pill-ok: #2A3A12; --pill-ok-border: #4D7C0F;
+        --pill-bad: #451A1A; --pill-bad-border: #991B1B;
+        --note: #3A2E10; --note-border: #B45309;
+        --decision: #172A4A; --decision-border: #3B82F6;
+        --shadow: rgba(0,0,0,0.45);
+      }
+    }
+    text {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+      dominant-baseline: central; fill: var(--text);
+    }
+    .canvas { fill: var(--canvas); stroke: var(--canvas-border); }
+    .box { fill: var(--surface); stroke: var(--border); filter: url(#shadow); }
+    .box.accent { stroke: var(--accent); stroke-width: 1.75; }
+    .box.danger { stroke: var(--danger); stroke-width: 1.5; }
+    .box.warn { stroke: var(--warn); stroke-width: 1.5; }
+    .box.info { stroke: var(--info); stroke-width: 1.5; }
+    .decision { fill: var(--decision); stroke: var(--decision-border); stroke-width: 1.25; }
+    .zone { fill: var(--zone); stroke: var(--zone-border); stroke-dasharray: 6 3; }
+    .frame { fill: none; stroke: var(--border); stroke-dasharray: 5 3; }
+    .divider { fill: none; stroke: var(--border); stroke-dasharray: 5 3; }
+    .lifeline { fill: none; stroke: var(--conn); stroke-opacity: 0.55; stroke-width: 1.25; stroke-dasharray: 3 4; }
+    .conn { fill: none; stroke: var(--conn); stroke-width: 1.5; stroke-linejoin: round; }
+    .conn.dashed { stroke-dasharray: 6 4; }
+    .conn.danger { stroke: var(--danger); }
+    .head { fill: var(--conn); }
+    .head.danger { fill: var(--danger); }
+    .dot { fill: var(--conn); }
+    .ring { fill: var(--canvas); stroke: var(--conn); stroke-width: 1.5; }
+    .ok-dot { fill: var(--accent); }
+    .bad-dot { fill: var(--danger); }
+    .badge { fill: var(--accent); }
+    .mask { fill: var(--canvas); }
+    .pill { fill: var(--pill); stroke: var(--pill-border); }
+    .pill.ok { fill: var(--pill-ok); stroke: var(--pill-ok-border); }
+    .pill.bad { fill: var(--pill-bad); stroke: var(--pill-bad-border); }
+    .note { fill: var(--note); stroke: var(--note-border); }
+    .t-label { font-size: 13px; font-weight: 600; }
+    .t-item { font-size: 12px; font-weight: 600; }
+    .t-sub { font-size: 11px; fill: var(--muted); }
+    .t-msg { font-size: 11.5px; font-weight: 500; }
+    .t-msg.danger { fill: var(--danger); }
+    .t-zone { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; fill: var(--zone-text); }
+    .t-pill { font-size: 10.5px; font-weight: 600; }
+    .t-chip { font-size: 9.5px; font-weight: 700; letter-spacing: 0.6px; fill: var(--muted); }
+    .t-cond { font-size: 11px; font-style: italic; fill: var(--muted); }
+    .t-badge { font-size: 11px; font-weight: 700; fill: #FFFFFF; }
+  </style>
+  <rect class="canvas" x="0.5" y="0.5" width="915" height="195" rx="12"/>
+  <g transform="translate(24,24)">
+    <path class="conn" d="M214,30 L366,30 Q372,30 372,36 L372,54 Q372,60 378,60 L394,60" marker-end="url(#arrow)"/>
+    <path class="conn" d="M214,114 L366,114 Q372,114 372,108 L372,90 Q372,84 378,84 L394,84" marker-end="url(#arrow)"/>
+    <path class="conn" d="M590,72 L646,72" marker-end="url(#arrow)"/>
+    <rect class="box" x="0" y="0" width="214" height="60" rx="10"/>
+    <rect class="box" x="0" y="84" width="214" height="60" rx="10"/>
+    <rect class="box accent" x="394" y="42" width="196" height="60" rx="10"/>
+    <rect class="box" x="646" y="42" width="222" height="60" rx="10"/>
+    <text class="t-label" x="107" y="22" text-anchor="middle">Direct OpenEngine client</text>
+    <text class="t-sub" x="107" y="39.5" text-anchor="middle">application · SDK · tooling</text>
+    <text class="t-label" x="107" y="106" text-anchor="middle">Distributed framework</text>
+    <text class="t-sub" x="107" y="123.5" text-anchor="middle">routing · admission · placement</text>
+    <text class="t-label" x="492" y="64" text-anchor="middle">Engine adapter</text>
+    <text class="t-sub" x="492" y="81.5" text-anchor="middle">generated service bindings</text>
+    <text class="t-label" x="757" y="64" text-anchor="middle">Native engine</text>
+    <text class="t-sub" x="757" y="81.5" text-anchor="middle">scheduler · model · KV cache · GPUs</text>
+    <rect class="pill" x="224.8" y="20" width="136.3" height="20" rx="10"/>
+    <text class="t-pill" x="293" y="30" text-anchor="middle">openengine.v1 · gRPC</text>
+    <rect class="pill" x="224.8" y="104" width="136.3" height="20" rx="10"/>
+    <text class="t-pill" x="293" y="114" text-anchor="middle">openengine.v1 · gRPC</text>
+  </g>
+</svg>
