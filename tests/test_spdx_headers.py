@@ -199,6 +199,18 @@ class SpdxHeaderTests(unittest.TestCase):
             (root / path).write_text("flowchart TD\n", encoding="utf-8")
             self.assertTrue(CHECKER.validate_file(root, path))
 
+    def test_svg_diagram_requires_spdx_comment(self) -> None:
+        """SVG diagrams are text and carry the header as a leading XML comment."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = Path("diagram.svg")
+            body = '<svg xmlns="http://www.w3.org/2000/svg"/>\n'
+            header = "<!--\n" + HASH_HEADER.replace("# ", "") + "-->\n"
+            (root / path).write_text(header + body, encoding="utf-8")
+            self.assertEqual(CHECKER.validate_file(root, path), [])
+            (root / path).write_text(body, encoding="utf-8")
+            self.assertTrue(CHECKER.validate_file(root, path))
+
     def test_git_index_supplies_the_scan_set(self) -> None:
         """Only paths recorded by Git are returned for repository validation."""
         with tempfile.TemporaryDirectory() as directory:
