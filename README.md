@@ -31,6 +31,23 @@ SPDX-License-Identifier: Apache-2.0
 > [!IMPORTANT]
 > OpenEngine is experimental. The contract is being refined before its first engine implementations and may make direct breaking changes while it remains at schema revision `1`.
 
+## Table of contents
+
+- [Overview](#overview)
+- [Why OpenEngine](#why-openengine)
+- [Architecture](#architecture)
+- [Capabilities](#capabilities)
+- [Getting started](#getting-started)
+- [Documentation](#documentation)
+- [Release identifiers](#release-identifiers)
+- [Consume from Buf](#consume-from-buf)
+- [Rust crate](#rust-crate)
+- [Project status](#project-status)
+- [Contributing](#contributing)
+- [Security](#security)
+- [License](#license)
+- [Related projects and tools](#related-projects-and-tools)
+
 ## Overview
 
 OpenEngine defines a runtime boundary around an inference engine. An engine
@@ -41,26 +58,6 @@ encoded-media outputs also expose the optional `openengine.v1.Encoder` service.
 
 Both paths use generated clients and the same typed contract without sharing a
 process, Python environment, dependency tree, or private control API.
-
-![OpenEngine architecture: clients and frameworks call an engine adapter over openengine.v1 gRPC, and the adapter drives the native engine](docs/assets/diagrams/architecture.svg)
-
-The adapter maps OpenEngine messages onto the engine's existing request path.
-Native engine APIs can continue to exist alongside OpenEngine.
-
-## Start here
-
-| I want to | Read |
-| --- | --- |
-| Understand the problem and the boundary | [Why OpenEngine](docs/motivation.md) |
-| Learn the model: services, roles, requests, failures | [Concepts](docs/concepts.md) |
-| Run a toy engine and a client on my machine | [Getting started](docs/getting-started.md) |
-| Call an engine from an application or a framework | [Integrate a client](docs/guides/client.md) |
-| Put OpenEngine in front of my engine | [Implement an engine](docs/guides/engine.md) |
-| Split prefill, decode, or encoding across engines | [Disaggregated serving](docs/guides/disaggregated-serving.md) |
-| Look up an RPC, a field, or a rule | [API reference](docs/api.md) |
-| Pin a release or check compatibility | [Release identifiers](#release-identifiers), [Versioning and compatibility](docs/versioning.md) |
-
-The [documentation index](docs/README.md) lists every page.
 
 ## Why OpenEngine
 
@@ -79,6 +76,16 @@ scheduler implementation details.
 
 Read [Why OpenEngine](docs/motivation.md) for the full motivation, boundary, and
 adoption model.
+
+## Architecture
+
+![OpenEngine architecture: clients and frameworks call an engine adapter over openengine.v1 gRPC, and the adapter drives the native engine](docs/assets/diagrams/architecture.svg)
+
+The adapter maps OpenEngine messages onto the engine's existing request path. A
+direct client can use the generation and control APIs without a framework. In a
+distributed deployment, the framework uses the same contract for discovery,
+routing, lifecycle, and KV coordination. Native engine APIs can continue to
+exist alongside OpenEngine.
 
 ## Capabilities
 
@@ -100,27 +107,29 @@ its reference page.
 | Observability | Point-in-time load snapshots | [Load reporting](docs/api/server.md#load-reporting) |
 | Errors | One failure transport for each phase of a request | [Errors](docs/api/errors.md) |
 
-## Quick start
+## Getting started
 
 [Getting started](docs/getting-started.md) takes you from a clone to a working
 call. You generate bindings, run a toy engine, and call it from a client. It
 needs only Git and Python.
 
-To validate the schema, install
-[Buf](https://buf.build/docs/cli/installation/) and run the Buf checks. Run
-them before you open a protocol change.
-
-```bash
-git clone https://github.com/ai-dynamo/openengine.git
-cd openengine
-
-buf format --diff --exit-code
-buf build
-buf lint
-```
-
 To use a published release in your own project, see
 [Consume from Buf](#consume-from-buf) or the [Rust crate](#rust-crate).
+
+## Documentation
+
+| I want to | Read |
+| --- | --- |
+| Understand the problem and the boundary | [Why OpenEngine](docs/motivation.md) |
+| Learn the model: services, roles, requests, failures | [Concepts](docs/concepts.md) |
+| Run a toy engine and a client on my machine | [Getting started](docs/getting-started.md) |
+| Call an engine from an application or a framework | [Integrate a client](docs/guides/client.md) |
+| Put OpenEngine in front of my engine | [Implement an engine](docs/guides/engine.md) |
+| Split prefill, decode, or encoding across engines | [Disaggregated serving](docs/guides/disaggregated-serving.md) |
+| Look up an RPC, a field, or a rule | [API reference](docs/api.md) |
+| Pin a release or check compatibility | [Release identifiers](#release-identifiers), [Versioning and compatibility](docs/versioning.md) |
+
+The [documentation index](docs/README.md) lists every page.
 
 ## Release identifiers
 
@@ -196,10 +205,18 @@ All commits must include a Developer Certificate of Origin signoff:
 git commit --signoff -m "docs: describe the change"
 ```
 
-Please validate protobuf changes with Buf and keep each file in
-[`proto/openengine/v1/`](proto/openengine/v1/) synchronized with its page in the
-[API reference](docs/api.md). Regenerate and commit the Rust bindings when the
-crate adopts a new published schema.
+Install [Buf](https://buf.build/docs/cli/installation/) and run the Buf
+checks before you open a protocol change:
+
+```bash
+buf format --diff --exit-code
+buf build
+buf lint
+```
+
+Keep each file in [`proto/openengine/v1/`](proto/openengine/v1/) synchronized
+with its page in the [API reference](docs/api.md). Regenerate and commit the
+Rust bindings when the crate adopts a new published schema.
 
 ## Security
 
