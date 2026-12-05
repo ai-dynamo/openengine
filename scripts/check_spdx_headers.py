@@ -27,7 +27,8 @@ DESCRIPTOR_SIDECAR = Path(
     "packages/rust/openengine/src/generated/openengine_descriptor.bin.license"
 )
 GOOGLE_COPYRIGHT = "SPDX-FileCopyrightText: Copyright 2008 Google Inc."
-HTML_SUFFIXES = {".md"}
+# Markdown and SVG both take the header as a leading HTML/XML comment.
+HTML_SUFFIXES = {".md", ".svg"}
 HASH_SUFFIXES = {".py", ".toml", ".yaml", ".yml", ".sh"}
 HASH_FILENAMES = {
     ".dockerignore",

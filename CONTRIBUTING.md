@@ -27,8 +27,9 @@ fields to stay minimal. After external adoption, changes within `openengine.v1`
 will be additive. Please open an issue to discuss protocol changes before
 sending a PR.
 
-- **Bugs / feedback / design questions**: open a [GitHub issue](https://github.com/ai-dynamo/openengine/issues).
-- **Pull requests**: open against `main`. Keep changes focused (one logical change per PR).
+For bugs, feedback, and design questions, open a
+[GitHub issue](https://github.com/ai-dynamo/openengine/issues). Open pull
+requests against `main`, and keep each one to one logical change.
 
 ## Development checks
 
@@ -49,6 +50,35 @@ cargo test --locked --package openengine
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo doc --locked --no-deps --package openengine
 cargo package --locked --package openengine
+```
+
+## Documentation
+
+The [documentation index](docs/README.md) lists every page. The Learn pages
+(`docs/motivation.md`, `docs/concepts.md`, `docs/getting-started.md`) explain
+the protocol and give a runnable example. The guides in `docs/guides/` are
+ordered by task and link to the reference. The reference (`docs/api.md`,
+`docs/api/`, `docs/versioning.md`) holds the rules: each schema file has one
+matching page, and `docs/api.md` covers `openengine.proto`.
+
+Follow these rules when you change the docs:
+
+- When you change a `.proto` file, update its reference page in the same pull
+  request. [The schema README](proto/openengine/v1/README.md) maps each file to
+  its page.
+- State a rule once, in the reference. Guides and concept pages summarize the
+  rule and link to it.
+- Put diagrams in `docs/assets/diagrams/` as SVG files. Reuse the style block
+  of an existing file, so that every diagram has the same look and follows the
+  light or dark color scheme of the reader. Give each image alt text, and
+  describe the diagram in the text near it.
+- Every Markdown file and every SVG file starts with the SPDX header. See
+  [SPDX headers](docs/spdx.md).
+
+Check Markdown before you open a pull request. CI also checks links.
+
+```bash
+npx --yes markdownlint-cli2@0.23.0 "**/*.md"
 ```
 
 ## Signing your work

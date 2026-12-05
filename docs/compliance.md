@@ -33,7 +33,7 @@ The required cargo-deny job checks licenses, bans, and sources only. Vulnerabili
 
 ## Policy ownership
 
-`/deny.toml` and `/.github/workflows/compliance.yml` are owned exclusively by `@ai-dynamo/dynamo-function-compliance` in CODEOWNERS. With required code-owner reviews enabled on `main`, future changes to the dependency policy, license exceptions, or workflow enforcement require approval from that team. GitHub evaluates ownership from the PR base branch, so these new ownership rules take effect after this PR merges.
+`/deny.toml` and `/.github/workflows/compliance.yml` are owned exclusively by `@ai-dynamo/dynamo-function-compliance` in CODEOWNERS. With required code-owner reviews enabled on `main`, future changes to the dependency policy, license exceptions, or workflow enforcement require approval from that team. GitHub evaluates ownership from the PR base branch, so a change to these ownership rules takes effect only after it merges.
 
 ## SPDX attribution
 
